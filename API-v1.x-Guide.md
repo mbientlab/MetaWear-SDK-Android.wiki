@@ -1,5 +1,5 @@
 # App Manifest XML File
-To use the library with your project, you will need to add the MetaWear service and Bluetooth permission the AndroidManifest.xml file, and use at minimum SDK 18 (Android 4.3).
+To use the library with your project, you will need to add the MetaWear service and Bluetooth permission to the AndroidManifest.xml file, and use at minimum SDK 18 (Android 4.3).
 
 ```xml
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
@@ -49,7 +49,8 @@ public class ExampleActivity extends Activity implements ServiceConnection {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        getApplicationContext().bindService(new Intent(this, MetaWearBleService.class), 
+        getApplicationContext().bindService(
+                new Intent(this, MetaWearBleService.class), 
                 this, Context.BIND_AUTO_CREATE);
     }
 
@@ -80,9 +81,11 @@ To obtain a BluetoothDevice object, you can initiate a scan to look for nearby B
 private MetaWearController mwCtrllr;
 private ArrayAdapter<BluetoothDevice> scannedDevices;
 
-private final BluetoothAdapter.LeScanCallback leScanCallback= new BluetoothAdapter.LeScanCallback() {
+private final BluetoothAdapter.LeScanCallback leScanCallback= 
+        new BluetoothAdapter.LeScanCallback() {
     @Override
-    public void onLeScan(final BluetoothDevice device, final int rssi, byte[] scanRecord) {
+    public void onLeScan(final BluetoothDevice device, final int rssi, 
+            byte[] scanRecord) {
         scannedDevices.add(device);
     }
 }
@@ -99,8 +102,10 @@ public void onViewCreated(View view, Bundle savedInstanceState) {
     deviceList.setAdapter(scannedDevices);
     deviceList.setOnItemClickListener(new OnItemClickListener() {
         @Override
-        public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-            mwCtrllr= mwService.getMetaWearController(scannedDevices.getItem(position));
+        public void onItemClick(AdapterView<?> parent, View view, int position, 
+                long id) {
+            final BluetoothDevice mwBoard= scannedDevices.getItem(position)
+            mwCtrllr= mwService.getMetaWearController(mwBoard);
         }
     });
 }
@@ -115,15 +120,18 @@ private MetaWearController mwCtrllr;
 public void onServiceConnected(ComponentName name, IBinder service) {
     mwService= ((MetaWearBleService.LocalBinder) service).getService();
 
-    final BluetoothAdapter btAdapter= ((BluetoothManager) getSystemService(Context.BLUETOOTH_SERVICE)).getAdapter();
-    mwCtrllr= mwService.getMetaWearController(btAdapter.getRemoteDevice(MW_MAC_ADDRESS);
+    final BluetoothManager btManager= 
+            (BluetoothManager) getSystemService(Context.BLUETOOTH_SERVICE);
+    final mwBoard= btManager.getAdapter().getRemoteDevice(MW_MAC_ADDRESS)
+    mwCtrllr= mwService.getMetaWearController(mwBoard);
 }
 ```
 ## Sending Commands
 A majority of the commands will be send through the module controllers, which you can get with the [getModuleController](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L109) method.  You will need to typecast the returned object into the appropriate class depending on which module controller you want.  All module controllers are in the "com.mbientlab.metawear.api.controller" package.
 
 ```java
-Accelerometer accelCtrllr= (Accelerometer) mwCtrllr.getModuleController(Module.ACCELEROMETER);
+Accelerometer accelCtrllr= 
+        (Accelerometer) mwCtrllr.getModuleController(Module.ACCELEROMETER);
 ```
 
 The below table outlines which class a Module enum entry pairs with:  
