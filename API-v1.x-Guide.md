@@ -33,15 +33,16 @@ To use the library with your project, you will need to add the MetaWear service 
 ```
 
 # MetaWear Service
-The MetaWearBleService class is the central component for the MetaWear library.  It handles all of the Bluetooth LE functionality behind the scenes, communicating with the app via callback functions.  While the class itself does not have many public functions, it is the starting point for using the MetaWear library thus the main activity should hold onto a reference of service object.  To retrieve a reference to the MetaWearBleService, have your main activity:
+The MetaWearBleService class is the central component for the MetaWear library.  It handles all of the Bluetooth LE functionality behind the scenes and communicates with the app via callback functions.  While the class itself does not have many public functions, it is the starting point for using the MetaWear library, thus the main activity should hold onto a reference of service object.  To retrieve a reference to the MetaWearBleService, have your main activity:  
 * Implement the ServiceConnection interface  
 * Bind the application context to the MetaWearBleService  
-* Retrieve a reference in the onServiceConnected callback function  
+* Retrieve a reference in the [onServiceConnected](http://developer.android.com/reference/android/content/ServiceConnection.html#onServiceConnected(android.content.ComponentName, android.os.IBinder)) callback function  
 
 ```java
 package com.example.metawear;
 
 import com.mbientlab.metawear.api.MetaWearBleService;
+import android.app.Activity;
 import android.content.ServiceConnection;
 
 public class ExampleActivity extends Activity implements ServiceConnection {
@@ -73,45 +74,65 @@ public class ExampleActivity extends Activity implements ServiceConnection {
 
 With a MetaWearBleService reference in hand, you can now begin communicating with the board.
 
-# MetaWear Controller
-The [MetaWearController](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java) is the primary object for interacting with a MetaWear board.  You can retrieve a controller from the MetaWearBleService with the [getMetaWearController](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearBleService.java#L1959) method.  The method requires a BluetoothDevice object that represents the MetaWear board you wish to communicate with.  
+# Receiving Notifications
+Before we dive further into the library, we first need to decide how we want to register the MetaWear BroadcastReceiver.  The callback functions are driven by the BroadcastReceiver so how the receiver is registered will determine when callback functions can be called.  There are three main ways for registering the broadcast receiver:
 
-To obtain a BluetoothDevice object, you can initiate a scan to look for nearby Bluetooth devices and display the results in a ListView.
+1. In the main activity's onResume and onPause methods  
+2. With the MetaWearBleService object  
+3. Through the LocalBroadcastManager  
+
+## Registering with the Activity
+The most straightforward way to use a BroadcastReceiver is to register it in the [onResume](http://developer.android.com/reference/android/app/Activity.html#onResume()) and [onPause](http://developer.android.com/reference/android/app/Activity.html#onPause()) functions of an activity.  The app will receive MetaWear notifications when active, and will ignore them when in the background.
+
 ```java
-private MetaWearController mwCtrllr;
-private ArrayAdapter<BluetoothDevice> scannedDevices;
-
-private final BluetoothAdapter.LeScanCallback leScanCallback= 
-        new BluetoothAdapter.LeScanCallback() {
+public class ExampleActivity extends Activity implements ServiceConnection {
     @Override
-    public void onLeScan(final BluetoothDevice device, final int rssi, 
-            byte[] scanRecord) {
-        scannedDevices.add(device);
+    protected void onResume() {
+        super.onResume();
+        registerReceiver(MetaWearBleService.getMetaWearBroadcastReceiver(), 
+                MetaWearBleService.getMetaWearIntentFilter());
     }
-}
 
-@Override
-public void onServiceConnected(ComponentName name, IBinder service) {
-    mwService= ((MetaWearBleService.LocalBinder) service).getService();
-}
-
-@Override
-public void onViewCreated(View view, Bundle savedInstanceState) {
-    ListView deviceList= (ListView) view.findViewById(R.id.ble_device_list);
-
-    deviceList.setAdapter(scannedDevices);
-    deviceList.setOnItemClickListener(new OnItemClickListener() {
-        @Override
-        public void onItemClick(AdapterView<?> parent, View view, int position, 
-                long id) {
-            final BluetoothDevice mwBoard= scannedDevices.getItem(position)
-            mwCtrllr= mwService.getMetaWearController(mwBoard);
-        }
-    });
+    @Override
+    protected void onPause() {
+        super.onPause();
+        unregisterReceiver(MetaWearBleService.getMetaWearBroadcastReceiver());
+    }
 }
 ```
 
-Alternatively, if you already know the MAC address of your board, you can directly instantiate a BluetoothDevice object via the BluetoothAdapater class.
+## Registering with the Service
+If you need persistent notifications throughout the lifetime of your app, you can instead register the receiver to the MetaWearBleService object.  This does have the unfortunate side effect of having the register receive notifications from other MetaWear apps.
+
+```java
+public class ExampleActivity extends Activity implements ServiceConnection {
+    @Override
+    public void onServiceConnected(ComponentName name, IBinder service) {
+        mwService= ((MetaWearBleService.LocalBinder) service).getService();
+        mwService.registerReceiver(MetaWearBleService.getMetaWearBroadcastReceiver(), 
+                    MetaWearBleService.getMetaWearIntentFilter());
+    }
+}
+```
+
+## Registering with the LocalBroadcastManager
+To prevent other MetaWear apps from polluting each other's receivers, you can use the LocalBroadcastManager to keep your app isolated from other apps on your phone.  The MetaWearBleService class has a method, [useLocalBroadcastManager](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearBleService.java#L2044), 
+
+```java
+public class ExampleActivity extends Activity implements ServiceConnection {
+    @Override
+    public void onServiceConnected(ComponentName name, IBinder service) {
+        mwService= ((MetaWearBleService.LocalBinder) service).getService();
+        LocalBroadcastManager localBM= LocalBroadcastManager.getInstance(mwService);
+        localBM.registerReceiver(MetaWearBleService.getMetaWearBroadcastReceiver(), 
+                    MetaWearBleService.getMetaWearIntentFilter());
+        mwService.useLocalBroadcastManager(localBM);
+    }
+}
+```
+
+# MetaWear Controller
+Now that we have decided when the callback functions should be received, we can now focus on the [MetaWearController](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java) class.  This class' sole purpose is to provide an easy way to interact with a MetaWear board.  To get a MetaWearController object, you can call the [getMetaWearController](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearBleService.java#L1959) method from the MetaWearBleService class.  If you already know the MAC address of your MetaWear board, you can immediately grab a MetaWearController for it by instantiating a BluetoothDevice object via the BluetoothAdapater class.
 
 ```java
 private final string MW_MAC_ADDRESS= "EC:2C:09:81:22:AC";
@@ -127,8 +148,10 @@ public void onServiceConnected(ComponentName name, IBinder service) {
 }
 ```
 
+Alternatively, you can use a Bluetooth scan to find your MetaWear board.  The Android Bluetooth page has sample code for initiating a Bluetooth scan (http://developer.android.com/guide/topics/connectivity/bluetooth.html#DiscoveringDevices).
+
 ## Callbacks
-As mentioned earlier, the library communicates with the user via callback functions.  The callback functions are split into two categories: device callbacks and module callbacks.  Device callbacks are for the methods in the MetaWearController class whereas module callbacks are for the methods under the ModuleController classes.
+As mentioned earlier, the library communicates with the user via callback functions.  The callback functions are split into two categories: device callbacks and module callbacks.  Device callbacks are for the methods in the MetaWearController class whereas module callbacks are for the methods under the ModuleController classes.  Device callbacks will be covered here, meanwhile, we will go more in depth about module callbacks on the Module page.
 
 Adding callbacks is done with the [addModuleCallback](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L138) and [addDeviceCallback](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L144) methods.  You can remove them with the [removeModuleCallback](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L153) and [removeDeviceCallback](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L158) methods.  As the callback references must match, users will need to store the references in their app or have the callbacks remove themselves.
 
@@ -211,10 +234,13 @@ mwCtrllr.readBatteryLevel();
 mwCtrllr.readRemoteRSSI();
 ```
 
-## Sending Commands
-A majority of the commands will be send through the module controllers, which you can get with the [getModuleController](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L109) method.  You will need to typecast the returned object into the appropriate class depending on which module controller you want.  All module controllers are in the "com.mbientlab.metawear.api.controller" package.
+## Sending MetaWear Commands
+MetaWear specific commands are sent through the module controllers.  You can get with a module controller with [getModuleController](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L109) method.  The return type is the generic ModuleController type, therefore you will need to typecast the returned object into the appropriate class depending on which module controller you want.
 
 ```java
+import com.mbientlab.metawear.api.controller.*;
+
+///< Typecast to Accelerometer type
 Accelerometer accelCtrllr= 
         (Accelerometer) mwCtrllr.getModuleController(Module.ACCELEROMETER);
 ```
@@ -239,49 +265,3 @@ Module.TEMPERATURE | [Temperature](https://github.com/mbientlab/Metawear-Android
 Module.LOGGING | [Logging](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/controller/Logging.java)
 Module.TIMER | [Timer](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/controller/Timer.java)
 Module.SETTINGS | [Settings](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/controller/Settings.java)
-
-# Receiving Notifications
-To receive notifications from the board, you will need to register the MetaWear BroadcastReceiver.  There are three main ways for registering the broadcast receiver:
-
-1. In the main activity's onResume and onPause methods  
-2. With the MetaWearBleService object  
-3. Through the LocalBroadcastManager  
-
-The standard way to use a BroadcastReceiver is to register it in the onResume and onPause functions of an activity.  The app will receive MetaWear notifications when active, and will ignore them when in the background.
-```java
-@Override
-protected void onResume() {
-    super.onResume();
-    registerReceiver(MetaWearBleService.getMetaWearBroadcastReceiver(), 
-            MetaWearBleService.getMetaWearIntentFilter());
-}
-
-@Override
-protected void onPause() {
-    super.onPause();
-    unregisterReceiver(MetaWearBleService.getMetaWearBroadcastReceiver());
-}
-```
-
-To have persistent notifications throughout the lifetime of your app, you can instead register the receiver to the MetaWearBleService.
-```java
-@Override
-public void onServiceConnected(ComponentName name, IBinder service) {
-    mwService= ((MetaWearBleService.LocalBinder) service).getService();
-    mwService.registerReceiver(MetaWearBleService.getMetaWearBroadcastReceiver(), 
-                MetaWearBleService.getMetaWearIntentFilter());
-}
-```
-
-To prevent other MetaWear apps from polluting each other's receivers, you can use the LocalBroadcastManager to keep your app isolated from other apps on your phone.
-
-```java
-@Override
-public void onServiceConnected(ComponentName name, IBinder service) {
-    mwService= ((MetaWearBleService.LocalBinder) service).getService();
-    LocalBroadcastManager localBM= LocalBroadcastManager.getInstance(mwService);
-    localBM.registerReceiver(MetaWearBleService.getMetaWearBroadcastReceiver(), 
-                MetaWearBleService.getMetaWearIntentFilter());
-    mwService.useLocalBroadcastManager(localBM);
-}
-```
