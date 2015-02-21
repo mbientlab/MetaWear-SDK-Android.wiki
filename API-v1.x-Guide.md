@@ -126,6 +126,91 @@ public void onServiceConnected(ComponentName name, IBinder service) {
     mwCtrllr= mwService.getMetaWearController(mwBoard);
 }
 ```
+
+## Callbacks
+As mentioned earlier, the library communicates with the user via callback functions.  The callback functions are split into two categories: device callbacks and module callbacks.  Device callbacks are for the methods in the MetaWearController class whereas module callbacks are for the methods under the ModuleController classes.
+
+Adding callbacks is done with the [addModuleCallback](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L138) and [addDeviceCallback](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L144) methods.  You can remove them with the [removeModuleCallback](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L153) and [removeDeviceCallback](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L158) methods.  As the callback references must match, users will need to store the references in their app or have the callbacks remove themselves.
+
+## Connect and Disconnect
+To connect to a MetaWear board, call the [connect](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L172) method from your MetaWearController object.  If an error occurred during the connection attempt, you can register a device callback for the receivedGattError method to be alerted of the connection error.  Upon a successful connection, the [connected](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L79) callback method will be executed.
+
+```java
+mwCtrllr.addDeviceCallback(new DeviceCallbacks() {
+    @Override
+    public void connected() {
+        Log.i("ExampleActivity", "Connection established to the board");
+    }
+
+    @Override
+    public void receivedGattError(GattOperation gattOp, int status) {
+        if (gattOp == GattOperation.CONNECTION_STATE_CHANGE) {
+            Log.i("ExampleActivity", String.format("Connection Error (%d)", status));
+        }
+    }
+});
+mwCtrllr.connect();
+```
+
+There are two close functions to choose from for disconnecting from the board: [close](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L178) and [waitToClose](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L195).  The former will immediately close the BLE connection and free any GATT resources whereas the latter will wait until all MetaWear commands have been sent before closing the connection.  If you wish to be notified of the disconnect, override the [disconnect](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L83) method and set the notify parameter to true.
+
+```java
+mwCtrllr.addDeviceCallback(new DeviceCallbacks() {
+    @Override
+    public void disconnected() {
+        Log.i("Example Activity", "Connection lost");
+    }
+});
+mwCtrllr.close(true);
+///< mwCtrllr.waitToClose(true);
+```
+
+## Reading Device Information
+The MetaWearController can also retrieve general information about the device with three read methods: [readDeviceInformation](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L118), [readBatteryLevel](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L125), and [readRemoteRSSI](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L131).  Device information and battery level are standard BLE characteristics and are passed back to the user via the [receivedGATTCharacteristic](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L89) method.  RSSI values are passed back through the [receivedRemoteRSSI](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L94) callback method.
+
+```java
+import com.mbientlab.metawear.api.characteristic;
+
+mwCtrllr.addDeviceCallback(new DeviceCallbacks() {
+    @Override
+    public void receivedGATTCharacteristic(GATTCharacteristic characteristic, byte[] data) {
+        String characteristicName;
+
+        switch(characteristic) {
+        case DeviceInformation.MANUFACTURER_NAME:
+            characteristicName= "Manufacturer";
+            break;
+        case DeviceInformation.SERIAL_NUMBER:
+            characteristicName= "Serial Number";
+            break;
+        case DeviceInformation.FIRMWARE_VERSION:
+            characteristicName= "Firmware Version";
+            break;
+        case DeviceInformation.HARDWARE_VERSION:
+            characteristicName= "Hardware Version";
+            break;
+        case Battery.BATTERY_LEVEL:
+            characteristicName= "Battery Level";
+            break;
+        }
+
+        Log.i("ExampleActivity", String.format("%s= %s", new String(data), characteristicValue);
+    }
+
+    @Override
+    public void receivedRemoteRSSI(int rssi) {
+        log.i("ExampleActivity", String.format("RSSI= %d dBm", rssi));
+    }
+});
+
+///< Read characteristics from the device information service
+mwCtrllr.readDeviceInfo();
+///< Read battery level from the battery service
+mwCtrllr.readBatteryLevel();
+///< Read RSSI value
+mwCtrllr.readRemoteRSSI();
+```
+
 ## Sending Commands
 A majority of the commands will be send through the module controllers, which you can get with the [getModuleController](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L109) method.  You will need to typecast the returned object into the appropriate class depending on which module controller you want.  All module controllers are in the "com.mbientlab.metawear.api.controller" package.
 
