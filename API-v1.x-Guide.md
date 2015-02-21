@@ -1,3 +1,9 @@
+This guide is for versions 1.x of the MetaWear Android API.  We will cover how to:
+
+1. Setup the AndroidManifest.xml file  
+2. Setup the BroadcastReceiver  
+3. Interact with the board 
+
 # App Manifest XML File
 To use the library with your project, you will need to add the MetaWear service and Bluetooth permission to the AndroidManifest.xml file, and use at minimum SDK 18 (Android 4.3).
 
@@ -196,7 +202,8 @@ import com.mbientlab.metawear.api.characteristic;
 
 mwCtrllr.addDeviceCallback(new DeviceCallbacks() {
     @Override
-    public void receivedGATTCharacteristic(GATTCharacteristic characteristic, byte[] data) {
+    public void receivedGATTCharacteristic(GATTCharacteristic characteristic, 
+            byte[] data) {
         String characteristicName;
 
         switch(characteristic) {
@@ -217,7 +224,8 @@ mwCtrllr.addDeviceCallback(new DeviceCallbacks() {
             break;
         }
 
-        Log.i("ExampleActivity", String.format("%s= %s", new String(data), characteristicValue);
+        Log.i("ExampleActivity", String.format("%s= %s", new String(data), 
+                characteristicValue);
     }
 
     @Override
