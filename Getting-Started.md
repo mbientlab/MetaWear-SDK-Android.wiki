@@ -1,22 +1,16 @@
 # Android Studio and Gradle
-The MetaWear library is published via Apache Ivy and is hosted on our website.  Users will need to add our Ivy repository to the project's "repositories" definitions.
+The MetaWear library is published via Apache Ivy and is hosted on our website.  Users will need to add our Ivy repository to the project's **repositories** definitions.
 
 ```gradle
 ivy {
-    url "http://releases.mbientlab.com/ivy"
+    url "http://ivyrep.mbientlab.com"
     layout "gradle"
 }
 ```
-After adding our Ivy repo, add the MetaWear API compile dependency to your module's build.gradle file:
+After adding our Ivy repo, add the MetaWear API compile dependency to your module's build.gradle file.  
 
 ```gradle
-compile('com.mbientlab:metawear:1.4.0') {
-    artifact {
-        name= 'metawearapi'
-        type= 'aar'
-        extension= 'aar'
-    }
-}
+compile 'com.mbientlab:metawear:1.4.0'
 ```
 
 For a list of available versions, you can view the project's [releases](https://github.com/mbientlab/Metawear-AndroidAPI/releases) page for a list of releases and release notes.
