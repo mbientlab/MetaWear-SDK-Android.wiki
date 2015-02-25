@@ -273,3 +273,325 @@ Module.TEMPERATURE | [Temperature](https://github.com/mbientlab/Metawear-Android
 Module.LOGGING | [Logging](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/controller/Logging.java)
 Module.TIMER | [Timer](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/controller/Timer.java)
 Module.SETTINGS | [Settings](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/controller/Settings.java)
+
+# Modules
+## Accelerometer
+The accelerometer module interacts with the MMA8452Q chip on the board.  It supports orientation, tap, motion, and shake detection, and you can retrieve XYZ axis data from the chip.
+
+### SamplingConfig
+This object is for configuring the XYZ axis sampling.
+
+```java
+mwController.addModuleCallback(new Accelerometer.Callbacks() {
+    @Override
+    public void receivedDataValue(short x, short y, short z) {
+        Log.i("ExampleActivity", String.format(Locale.US, "(%.3f, %.3f, %.3f)", 
+                x / 1000.0, y / 1000.0, z / 1000.0));
+    }
+});
+```
+
+```java
+Accelerometer accelCtrllr= (Accelerometer) mwController.getModuleController(Module.ACCELEROMETER);
+accelCtrllr.enableXYZSampling().withFullScaleRange(FullScaleRange.FSR_8G)
+        .withOutputDataRate(OutputDataRate.ODR_50_HZ)
+accelCtrllr.startComponents();
+```
+## Data Processor
+This module can processes the sensor data offline.  We have a series of data filters that can manipulate the data on the board.
+
+```java
+DataProcessor dpCtrllr= (DataProcessor) mwController.getModuleController(Module.DATA_PROCESSOR);
+```
+### Accumulator
+The accumulator filter simply takes data from a sensor and adds it to a running sum.
+
+```java
+Filter accum= new AccumulatorBuilder().withInputSize(LoggingBuilder.SWITCH.length())
+        .withOutputSize(LoggingBuilder.SWITCH.length()).build();
+dpCtrllr.addFilter(LoggingBuilder.SWITCH, accum);
+```
+
+### Comparator
+```java
+Filter comp= new ComparatorBuilder().withOperation(ComparatorBuilder.Operation.GT);
+        .withReference((short) 512).build();
+dpCtrllr.addReadFilter(TriggerBuilder.buildGPIOAnalogTrigger(true, (byte) 0), comp);
+```
+### Low Pass
+```java
+Filter lowPass= new LowPassBuilder().withSampleSize((byte) 16)
+        .withInputSize(LoggingTrigger.TEMPERATURE.length())
+        .withOutputSize(LoggingTrigger.TEMPERATURE.length())
+        .build();
+dpCtrllr.addTrigger(LoggingTrigger.TEMPERATURE, lowPass);
+```
+### Math
+```java
+Filter math= new MathBuilder().withOperation(MathBuilder.Operation.ADD)
+        .withOperand(274).withInputSize(LoggingTrigger.TEMPERATURE.length())
+        .withOutputSize(LoggingTrigger.TEMPERATURE.length()).build();
+
+dpCtrllr.addTrigger(LoggingTrigger.TEMPERATURE, math);
+```
+
+### Passthrough
+```java
+Filter passthrough= new PassthroughBuilder()
+        .withMode(PassthroughBuilder.Mode.CONDITIONAL)
+        .withReference((short) 0).build();
+dpCtrllr.addTrigger(TriggerBuilder.buildGPIODigitalTrigger((byte) 0), passthrough);
+```
+### Pulse Detector
+```java
+Filter pulse= new PulseDetectorBuilder()
+        .withDataSize(LoggerTrigger.ACCELEROMETER_Z_AXIS.length())
+        .withThreshold(1).withWidth((short) 16)
+        .build();
+
+dpCtrllr.addTrigger(LoggerTrigger.ACCELEROMETER_Z_AXIS, pulse);
+```
+
+### RMS
+```java
+Filter rms= new RMSBuilder().withInputCount((byte) 3)
+        .withSignedInput().withInputSize(LoggingTrigger.ACCELEROMETER_X_AXIS.length())
+        .withOutputSize((byte) 4);
+dpCtrllr.addTrigger(TriggerBuilder.buildAccelerometerTrigger(), rms);
+```
+### Sample Delay
+### Time Delay
+```java
+Filter timeDelay= new TimeDelayBuilder().withDataSize(GPIO.ANALOG_DATA_SIZE).withPeriod(60000);
+
+dpCtrllr.addReadFilter(TriggerBuilder.buildGPIOAnalogTrigger(false, (byte) 0), comp);
+```
+## Debug
+In most cases you will not need to use this module unless you are erasing data from the board's flash memory.  You will most commonly use this feature with the Macro module.
+
+### Reset on Disconnect
+The macro module store data onto the board's flash memory.  Erasing the flash memory requires disconnecting from the board.  In the case of the macro module, you may want to reset the advertisement parameters, which would in itself require disconnecting and resetting the board.
+
+```java
+Macro macroCtrllr= (Macro) mwController.getModuleController(Module.MACRO);
+Debug debugCtrllr= (Debug) mwController.getModuleController(Module.DEBUG);
+
+macroCtrllr.eraseMacros();
+debugCtrllr.resetAfterGarbageCollect();
+```
+
+## Event
+Event module chains actions together offline.  We have a [blog post](http://projects.mbientlab.com/?p=285) going in more depth about the module.
+
+```java
+Accelerometer accelCtrllr= (Accelerometer) mwController.getModuleController(Module.ACCELEROMETER);
+Event eventCtrllr= (Event) mwController.getModuleController(Module.EVENT);
+
+eventCtrllr.recordMacro(MechanicalSwitch.Register.SWITCH_STATE);
+accelCtrllr.startComponents();
+eventCtrllr.stopRecord();
+```
+## GPIO
+GPIO module provides you methods for interacting with the GPIO pins on the board.  You can read analog data or write/read digital data through the pins.
+
+```java
+mwController.addModuleCallback(new GPIO.Callbacks() {
+    @Override
+    public void receivedAnalogInputAsAbsValue(byte pin, short value) {
+        Log.i("ExampleActivity", String.format(Locale.US, "pin= %d, value= %d", 
+                pin, value));
+    }
+});
+```
+
+```java
+GPIO gpioCtrllr= (GPIO) mwController.getModuleController(Module.GPIO);
+
+gpioCtrllr.readAnalogInput((byte) 0, AnalogMode.ABSOLUTE_VALUE);
+```
+
+## Haptic
+[Insert module description here]  
+For circuit diagrams of how to connect a motor or buzzer to your board, check out the [hardware specification] (https://mbientlab.com/docs/MetaWearPPSv0.7.pdf) document on our documents page.
+
+```java
+Haptic hapticCtrllr= (Haptic) mwController.getModuleController(Module.HAPTIC);
+
+///< Run the motor at 100% duty cycle for 10 seconds (10000 ms)
+hapticCtrllr.startMotor(100.f, (short) 10000);
+
+///< Run a buzzer for 15 seconds (15000 ms)
+hapticCtrllr.startBuzzer((short) 15000);
+```
+## I2C
+
+```java
+mwController.addModuleCallback(new I2C.Callbacks() {
+    @Override
+    public void receivedI2CData(byte index, byte[] data) {
+        Log.i("ExampleActivity", Arrays.toString(data));
+    }
+});
+
+```
+
+```java
+I2C i2cCtrllr= (I2C) mwController.getModuleController(Module.I2C);
+
+i2cCtrllr.readData(0x1c, 0xd, 1);
+```
+## IBeacon
+A cool feature of the MetaWear is that it can also function as an IBeacon.  
+
+```java
+IBeacon ibeaconCtrllr= (IBeacon) mwController.getModuleController(Module.IBEACON);
+ibeaconCtrllr.enableIBeacon();
+```
+
+You will need to disconnect from the board to start IBeacon mode.  
+## LED
+We have a [post](http://projects.mbientlab.com/?p=656) on our blog providing more examples on how to use the LED functions.  
+
+```java
+LED ledCtrllr= (LED) mwController.getModuleController(Module.LED);
+
+setFlashlightPattern(ledCtrllr.setColorChannel(ColorChannel.GREEN));
+///< Start playing the pattern
+ledCtrllr.play(false);
+
+///< Stop the pattern and clear the color patterns
+ledCtrllr.stop(true);
+```
+
+### ChannelDataWriter 
+The [ChannelDataWriter](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/controller/LED.java#L201) interface is a configuration object for configuring a color pattern.  The object 
+
+```java
+/**
+ * Program a color channel to 
+ * @param writer Object 
+ */
+public static void setFlashlightPattern(ChannelDataWriter writer) {
+    writer.withHighIntensity((byte) 31).withRiseTime((short) 500)
+        .withHighTime((short) 500).withFallTime((short) 500)
+        .withRepeatCount((byte) 10).commit();
+}
+```
+## Macro
+Macro programs commands into the board's flash memory, which can be executed anytime, even at boot time.  The Macro controller functions similar to the Event controller.  You first put the controller into record mode, call the commands you want to execute, then return the controller back to normal operation.
+
+```java
+Macro macroCtrllr= (Macro) mwController.getModuleController(Module.MACRO);
+LED ledCtrllr= (LED) mwController.getModuleController(Module.LED);
+
+///< Pass true to have this macro always run on startup
+macroCtrllr.recordMacro(true);
+ledCtrllr.setColorChannel(ColorChannel.GREEN).withHighIntensity((byte) 31)
+            .withHighTime((short) 1000).withPulseDuration((short) 1000)
+            .withRepeatCount((byte) 1).commit();
+ledCtrllr.play(false);
+macroCtrllr.stopRecord();
+```
+
+## Mechanical Switch
+```java
+MechanicalSwitch switchCtrllr= (MechanicalSwitch) mwController.getModuleController(Module.MECHANICAL_SWITCH);
+
+///< Receive notifications when the button state changes
+switchCtrllr.enableNotification();
+
+///< Stop receiving notifications
+switchCtrllr.disableNotification();
+```
+## NeoPixel
+We have a [blog post](http://projects.mbientlab.com/?p=82) covering the NeoPixel in full detail.
+
+```java
+npController.initializeStrand(strandId, ColorOrdering.MW_WS2811_RGB,
+        StrandSpeed.SLOW, gpioPin, nLEDs);
+npController.holdStrand(currStrand, (byte) 1);
+for(byte i= 0; i < nLEDs; i++) {
+    npController.setPixel(currStrand, i, (byte)0, (byte)-1, (byte)0);
+}
+npController.holdStrand(currStrand, (byte) 0);
+
+npController.rotateStrand(strand, RotationDirection.TOWARDS, 
+        nRotations, rotationPeriod);
+
+```
+## Temperature
+```java
+Temperature tempCtrllr= (Temperature) mwController.getModuleController(Module.TEMPERATURE);
+
+tempCtrllr.readTemperature();
+
+```
+
+### Thermistor Mode
+Alternatively we can use a thermistor to measure the temperature in place of the on board sensor.
+
+```java
+///< Thermistor is attached to GPIO pin 0, and a pull down resistor
+///< is attached to GPIO pin 1
+tempCtrllr.enableThermistorMode((byte) 0, (byte) 1);
+
+///< Disable thermistor mode
+tempCtrllr.disableThermistorMode();
+```
+
+### SamplingConfigBuilder
+You can also program the controller to periodically sample the temperature and notify the user if certain criteria are met.  The criteria are:  
+* Temperature fluctuations exceed an offset  
+* crosses a temperature boundary  
+
+```java
+/**
+ * Sets up temperature sampling to sample every second (1000 ms), 
+ * alerting the user if the temperature fluctuates more than 5C or 
+ * if the temperature crosses 20C or 22C
+ * @param config Sampling config to build
+ */
+public static void setupTempSampling(SamplingConfigBuilder builder) {
+    builder.withSampingPeriod(1000).withTemperatureDelta(5.f)
+            .withTemperatureBoundary(20.f, 22.f)
+            .commit();
+}
+```
+## Logging
+We have a [blog post](http://projects.mbientlab.com/?p=619) detailing the module in full.
+
+``java
+Logging logCtrllr= (Logging) mwController.getModuleController(Module.LOGGING);
+
+logCtrllr.addTrigger(LoggingTrigger.TEMPERATURE);
+```
+## Timer
+Timer module is used to periodically execute commands.  It will most often be used in conjunction with the event module.  
+
+```java
+Event eventCtrllr= (Event) mwController.getModuleController(Module.EVENT);
+Temperature tempCtrllr= (Temperature) mwController.getModuleController(Module.TEMPERATURE);
+
+mwController.addModuleCallback(new Timer.Callbacks() {
+    @Override
+    public void receivedTimerId(byte timerId) {
+        eventCtrllr.recordMacro(Timer.Register.TIMER_NOTIFY, timerId);
+        tempCtrllr.readTemperature();
+        eventCtrllr.stopMacro();
+    }
+});
+```
+
+```java
+Timer timerCtrllr= (Timer) mwController.getModuleController(Module.TIMER);
+timerCtllr.addTimer(1000, (short) 10, false);
+```
+## Settings
+Settings module allows you to configure the Bluetooth advertisement parameters.  You can combine the macro controller with settings controller to make these changes permanent.
+
+```java
+Settings settingsCtrllr= (Settings) mwController.getModuleController(Module.SETTINGS);
+
+///< Change the advertisement name
+settingsCtrllr.setDeviceName("AntiWare");
+```
