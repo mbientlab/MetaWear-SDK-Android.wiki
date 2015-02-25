@@ -278,7 +278,15 @@ Module.SETTINGS | [Settings](https://github.com/mbientlab/Metawear-AndroidAPI/bl
 ## Accelerometer
 The accelerometer module interacts with the MMA8452Q chip on the board.  It supports orientation, tap, motion, and shake detection, and you can retrieve XYZ axis data from the chip.
 
-### SamplingConfig
+```java
+final Accelerometer accelCtrllr= 
+        (Accelerometer) mwController.getModuleController(Module.ACCELEROMETER);
+
+///< Added detection and sampling configuration 
+
+accelCtrllr.startComponents();
+```
+### Data Sampling
 This object is for configuring the XYZ axis sampling.
 
 ```java
@@ -292,11 +300,79 @@ mwController.addModuleCallback(new Accelerometer.Callbacks() {
 ```
 
 ```java
-Accelerometer accelCtrllr= (Accelerometer) mwController.getModuleController(Module.ACCELEROMETER);
 accelCtrllr.enableXYZSampling().withFullScaleRange(FullScaleRange.FSR_8G)
         .withOutputDataRate(OutputDataRate.ODR_50_HZ)
 accelCtrllr.startComponents();
 ```
+
+### Tap Detection
+
+```java
+mwController.addModuleCallback(new Accelerometer.Callbacks() {
+    @Override
+    public void singleTapDetected(MovementData moveData) { }
+
+    @Override
+    public void doubleTapDetected(MovementData moveData) { }
+});
+```
+
+```java
+accelCtrllr.enableTapDetection(TapType.SINGLE_TAP, Axis.X);
+accelCtrllr.startComponents();
+```
+
+### Orientation Detection
+```java
+mwController.addModuleCallback(new Accelerometer.Callbacks() {
+    @Override
+    public void orientationChanged(Orientation accelOrientation) {
+        Log.i("ExampleActivity", String.format(Locale.US, "Orientation= %s", 
+                accelOrientation));
+    }
+});
+```
+
+```java
+accelCtrllr.enableOrientationDetection();
+accelCtrllr.startComponents();
+```
+
+### Shake Detection
+```java
+mwController.addModuleCallback(new Accelerometer.Callbacks() {
+    @Override
+    public void shakeDetected(MovementData moveData) {
+        Log.i("ExampleActivity", "Shake Detected");
+    }
+});
+```
+
+```java
+accelCtrllr.enableShakeDetection(Axis.X);
+accelCtrllr.startComponents();
+```
+
+### Motion Detection
+```java
+mwController.addModuleCallback(new Accelerometer.Callbacks() {
+    @Override 
+    public void movementDetected(MovementData moveData) {
+        if (accelConfig.movementPos() == 0) {
+            shakeText.setText("Falling Skies");
+        } else {
+            shakeText.setText("Move your body");
+        }
+        shakeText.startAnimation(fadeOut);
+    }
+});
+```
+
+```java
+accelCtrllr.enableFreeFallDetection();
+accelCtrllr.enableMotionDetection();
+```
+
 ## Data Processor
 This module can processes the sensor data offline.  We have a series of data filters that can manipulate the data on the board.
 
@@ -375,6 +451,15 @@ FilterConfig rms= new RMSBuilder().withInputCount((byte) 3)
 dpCtrllr.addTrigger(TriggerBuilder.buildAccelerometerTrigger(), rms);
 ```
 ### Sample Delay
+```java
+Trigger accelTrigger= TriggerBuilder.buildAccelerometerTrigger();
+FilterConfig sampleDelay= new SampleDelayBuilder()
+        .withDataSize(accelTrigger.length())
+        .withCollectionSize((byte) 16);
+
+dpCtrllr.addTrigger(accelTrigger, sampleDelay);
+
+```
 ### Time Delay
 ```java
 Filter timeDelay= new TimeDelayBuilder().withDataSize(GPIO.ANALOG_DATA_SIZE)
