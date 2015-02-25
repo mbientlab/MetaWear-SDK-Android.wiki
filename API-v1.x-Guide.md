@@ -301,46 +301,59 @@ accelCtrllr.startComponents();
 This module can processes the sensor data offline.  We have a series of data filters that can manipulate the data on the board.
 
 ```java
+import com.mbientlab.metawear.api.util.FilterConfigBuilder.*;
+
 DataProcessor dpCtrllr= (DataProcessor) mwController.getModuleController(Module.DATA_PROCESSOR);
 ```
 ### Accumulator
 The accumulator filter simply takes data from a sensor and adds it to a running sum.
 
 ```java
-Filter accum= new AccumulatorBuilder().withInputSize(LoggingBuilder.SWITCH.length())
-        .withOutputSize(LoggingBuilder.SWITCH.length()).build();
-dpCtrllr.addFilter(LoggingBuilder.SWITCH, accum);
+import static com.mbientlab.metawear.api.util.LoggingTrigger.SWITCH;
+
+FilterConfig accum= new AccumulatorBuilder().withInputSize(SWITCH.length())
+        .withOutputSize(SWITCH.length()).build();
+dpCtrllr.addFilter(SWITCH, accum);
 ```
 
 ### Comparator
 ```java
-Filter comp= new ComparatorBuilder().withOperation(ComparatorBuilder.Operation.GT);
+FilterConfig comp= new ComparatorBuilder()
+        .withOperation(ComparatorBuilder.Operation.GT);
         .withReference((short) 512).build();
-dpCtrllr.addReadFilter(TriggerBuilder.buildGPIOAnalogTrigger(true, (byte) 0), comp);
+
+dpCtrllr.addReadFilter(TriggerBuilder.buildGPIOAnalogTrigger(true, (byte) 0),
+        comp);
 ```
 ### Low Pass
 ```java
-Filter lowPass= new LowPassBuilder().withSampleSize((byte) 16)
-        .withInputSize(LoggingTrigger.TEMPERATURE.length())
-        .withOutputSize(LoggingTrigger.TEMPERATURE.length())
+import static com.mbientlab.metawear.api.util.LoggingTrigger.TEMPERATURE;
+
+FilterConfig lowPass= new LowPassBuilder().withSampleSize((byte) 16)
+        .withInputSize(TEMPERATURE.length())
+        .withOutputSize(TEMPERATURE.length())
         .build();
-dpCtrllr.addTrigger(LoggingTrigger.TEMPERATURE, lowPass);
+
+dpCtrllr.addTrigger(TEMPERATURE, lowPass);
 ```
 ### Math
 ```java
-Filter math= new MathBuilder().withOperation(MathBuilder.Operation.ADD)
-        .withOperand(274).withInputSize(LoggingTrigger.TEMPERATURE.length())
-        .withOutputSize(LoggingTrigger.TEMPERATURE.length()).build();
+import static com.mbientlab.metawear.api.util.LoggingTrigger.TEMPERATURE;
 
-dpCtrllr.addTrigger(LoggingTrigger.TEMPERATURE, math);
+FilterConfig math= new MathBuilder().withOperation(MathBuilder.Operation.ADD)
+        .withOperand(274).withInputSize(TEMPERATURE.length())
+        .withOutputSize(TEMPERATURE.length()).build();
+
+dpCtrllr.addTrigger(TEMPERATURE, math);
 ```
 
 ### Passthrough
 ```java
-Filter passthrough= new PassthroughBuilder()
+FilterConfig passthrough= new PassthroughBuilder()
         .withMode(PassthroughBuilder.Mode.CONDITIONAL)
         .withReference((short) 0).build();
-dpCtrllr.addTrigger(TriggerBuilder.buildGPIODigitalTrigger((byte) 0), passthrough);
+dpCtrllr.addTrigger(TriggerBuilder.buildGPIODigitalTrigger((byte) 0), 
+        passthrough);
 ```
 ### Pulse Detector
 ```java
@@ -354,17 +367,21 @@ dpCtrllr.addTrigger(LoggerTrigger.ACCELEROMETER_Z_AXIS, pulse);
 
 ### RMS
 ```java
-Filter rms= new RMSBuilder().withInputCount((byte) 3)
-        .withSignedInput().withInputSize(LoggingTrigger.ACCELEROMETER_X_AXIS.length())
-        .withOutputSize((byte) 4);
+FilterConfig rms= new RMSBuilder().withInputCount((byte) 3)
+        .withSignedInput().withOutputSize((byte) 4);
+        .withInputSize(LoggingTrigger.ACCELEROMETER_X_AXIS.length())
+        .build();
+
 dpCtrllr.addTrigger(TriggerBuilder.buildAccelerometerTrigger(), rms);
 ```
 ### Sample Delay
 ### Time Delay
 ```java
-Filter timeDelay= new TimeDelayBuilder().withDataSize(GPIO.ANALOG_DATA_SIZE).withPeriod(60000);
+Filter timeDelay= new TimeDelayBuilder().withDataSize(GPIO.ANALOG_DATA_SIZE)
+        .withPeriod(60000);
 
-dpCtrllr.addReadFilter(TriggerBuilder.buildGPIOAnalogTrigger(false, (byte) 0), comp);
+dpCtrllr.addReadFilter(TriggerBuilder.buildGPIOAnalogTrigger(false, (byte) 0), 
+        timeDelay);
 ```
 ## Debug
 In most cases you will not need to use this module unless you are erasing data from the board's flash memory.  You will most commonly use this feature with the Macro module.
@@ -495,7 +512,8 @@ macroCtrllr.stopRecord();
 
 ## Mechanical Switch
 ```java
-MechanicalSwitch switchCtrllr= (MechanicalSwitch) mwController.getModuleController(Module.MECHANICAL_SWITCH);
+final MechanicalSwitch switchCtrllr= 
+        (MechanicalSwitch) mwController.getModuleController(Module.MECHANICAL_SWITCH);
 
 ///< Receive notifications when the button state changes
 switchCtrllr.enableNotification();
@@ -521,7 +539,8 @@ npController.rotateStrand(strand, RotationDirection.TOWARDS,
 ```
 ## Temperature
 ```java
-Temperature tempCtrllr= (Temperature) mwController.getModuleController(Module.TEMPERATURE);
+final Temperature tempCtrllr= 
+        (Temperature) mwController.getModuleController(Module.TEMPERATURE);
 
 tempCtrllr.readTemperature();
 
@@ -560,7 +579,7 @@ public static void setupTempSampling(SamplingConfigBuilder builder) {
 ## Logging
 We have a [blog post](http://projects.mbientlab.com/?p=619) detailing the module in full.
 
-``java
+```java
 Logging logCtrllr= (Logging) mwController.getModuleController(Module.LOGGING);
 
 logCtrllr.addTrigger(LoggingTrigger.TEMPERATURE);
@@ -590,7 +609,8 @@ timerCtllr.addTimer(1000, (short) 10, false);
 Settings module allows you to configure the Bluetooth advertisement parameters.  You can combine the macro controller with settings controller to make these changes permanent.
 
 ```java
-Settings settingsCtrllr= (Settings) mwController.getModuleController(Module.SETTINGS);
+final Settings settingsCtrllr= 
+        (Settings) mwController.getModuleController(Module.SETTINGS);
 
 ///< Change the advertisement name
 settingsCtrllr.setDeviceName("AntiWare");
