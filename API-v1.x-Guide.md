@@ -235,6 +235,8 @@ Module.TIMER | [Timer](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4
 Module.SETTINGS | [Settings](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/controller/Settings.java)
 
 # Modules
+In this section, we will go over the modules outline in the above table.  Each module can be thought of as a service provided by the board.
+
 ## Accelerometer
 The accelerometer module interacts with the MMA8452Q chip on the board.  It supports orientation, tap, motion, and shake detection, and you can retrieve XYZ axis data from the chip.
 
