@@ -374,15 +374,33 @@ accelCtrllr.enableMotionDetection();
 ```
 
 ## Data Processor
-This module can processes the sensor data offline.  We have a series of data filters that can manipulate the data on the board.
+This module manipulates sensor data on the board.  You can use any trigger defined in the [LoggingTrigger](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/util/LoggingTrigger.java) enum or build triggers with the [TriggerBuilder](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/util/TriggerBuilder.java) class.  
 
 ```java
 import com.mbientlab.metawear.api.util.FilterConfigBuilder.*;
 
 DataProcessor dpCtrllr= (DataProcessor) mwController.getModuleController(Module.DATA_PROCESSOR);
 ```
+
+The primary callback methods you will use are [receivedFilterOutput](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/controller/DataProcessor.java#L187) and [receivedFilterId](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/controller/DataProcessor.java#L176)
+
+```java
+mwController.addModuleCallback(new DataProcessor.Callbacks() {
+    @Override
+    public void receivedFilterOutput(byte filterId, byte[] output) {
+        Log.i("ExampleActivity", String.format("Data [%d]= %s", filterId, 
+                Arrays.toString(output));
+    }
+
+    @Override
+    public void receivedFilterId(byte filterId) {
+        Log.i("ExampleActivity", String.format("ID Received: %d", filterId));
+    }
+});
+```
+
 ### Accumulator
-The accumulator filter simply takes data from a sensor and adds it to a running sum.
+The accumulator filter takes data from a sensor and adds it to a running sum.  Here, we are taking advantage of the fact that the push button state is either a 1 or 0 to count how many times the button has been pushed.
 
 ```java
 import static com.mbientlab.metawear.api.util.LoggingTrigger.SWITCH;
@@ -393,6 +411,8 @@ dpCtrllr.addFilter(SWITCH, accum);
 ```
 
 ### Comparator
+The comparator filter only lets data through if the comparison is true.  In this example, we are reading the ADC value as a supply ratio, but we only care if the reading is greater than 512.
+
 ```java
 FilterConfig comp= new ComparatorBuilder()
         .withOperation(ComparatorBuilder.Operation.GT);
@@ -402,6 +422,8 @@ dpCtrllr.addReadFilter(TriggerBuilder.buildGPIOAnalogTrigger(true, (byte) 0),
         comp);
 ```
 ### Low Pass
+The low pass filter computes a running average of the data.  You can set how many samples are used in the average computation.  For the quickest results, that value should be a power of 2.
+
 ```java
 import static com.mbientlab.metawear.api.util.LoggingTrigger.TEMPERATURE;
 
@@ -413,6 +435,8 @@ FilterConfig lowPass= new LowPassBuilder().withSampleSize((byte) 16)
 dpCtrllr.addTrigger(TEMPERATURE, lowPass);
 ```
 ### Math
+You can also transform the data by performing arithmetic operations on the data.  We have 8 operations that can be performed.  Here, we are taking the temperature reading and converting it from Celsius to Kelvin.
+
 ```java
 import static com.mbientlab.metawear.api.util.LoggingTrigger.TEMPERATURE;
 
@@ -424,13 +448,17 @@ dpCtrllr.addTrigger(TEMPERATURE, math);
 ```
 
 ### Passthrough
+The passthrough filter functions like a gate, only letting data through at the user's discretion.
+
 ```java
 FilterConfig passthrough= new PassthroughBuilder()
         .withMode(PassthroughBuilder.Mode.CONDITIONAL)
         .withReference((short) 0).build();
+
 dpCtrllr.addTrigger(TriggerBuilder.buildGPIODigitalTrigger((byte) 0), 
         passthrough);
 ```
+
 ### Pulse Detector
 ```java
 Filter pulse= new PulseDetectorBuilder()
@@ -442,15 +470,20 @@ dpCtrllr.addTrigger(LoggerTrigger.ACCELEROMETER_Z_AXIS, pulse);
 ```
 
 ### RMS
+The RMS filter computes the root mean square value of a set of data.  A typical use case of this filter is to combine the accelerometer axis data into one value.
+
 ```java
+///< Accelerometer has 3 data points: X, Y, and Z.  Each one is 2 bytes long
 FilterConfig rms= new RMSBuilder().withInputCount((byte) 3)
-        .withSignedInput().withOutputSize((byte) 4);
-        .withInputSize(LoggingTrigger.ACCELEROMETER_X_AXIS.length())
+        .withSignedInput().withOutputSize(ACCELEROMETER_X_AXIS.length());
+        .withInputSize(ACCELEROMETER_X_AXIS.length())
         .build();
 
 dpCtrllr.addTrigger(TriggerBuilder.buildAccelerometerTrigger(), rms);
 ```
 ### Sample Delay
+The sample delay filter only lets data through once a certain number of samples have been collected.
+
 ```java
 Trigger accelTrigger= TriggerBuilder.buildAccelerometerTrigger();
 FilterConfig sampleDelay= new SampleDelayBuilder()
@@ -461,13 +494,22 @@ dpCtrllr.addTrigger(accelTrigger, sampleDelay);
 
 ```
 ### Time Delay
+Time delay filter only lets data through at specific intervals.  At each interval, you can either send the data through or send the offset between the current and previous values.  
+
 ```java
 Filter timeDelay= new TimeDelayBuilder().withDataSize(GPIO.ANALOG_DATA_SIZE)
-        .withPeriod(60000);
+        .withPeriod(60000).withFilterMode(FilterMode.ABSOLUTE);
+
+/*
+///< Set filter mode to differential 
+Filter timeDelay= new TimeDelayBuilder().withDataSize(GPIO.ANALOG_DATA_SIZE)
+        .withPeriod(60000).withFilterMode(FilterMode.DIFFERENTIAL);
+*/
 
 dpCtrllr.addReadFilter(TriggerBuilder.buildGPIOAnalogTrigger(false, (byte) 0), 
         timeDelay);
 ```
+
 ## Debug
 In most cases you will not need to use this module unless you are erasing data from the board's flash memory.  You will most commonly use this feature with the Macro module.
 
