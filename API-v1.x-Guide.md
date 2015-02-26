@@ -139,7 +139,32 @@ Alternatively, you can use a Bluetooth scan to find your MetaWear board.  The An
 ## Callbacks
 As mentioned earlier, the library communicates with the user via callback functions.  The callback functions are split into two categories: device callbacks and module callbacks.  Device callbacks are for the methods in the MetaWearController class whereas module callbacks are for the methods under the ModuleController classes.  Device callbacks will be covered here, meanwhile, we will go more in depth about module callbacks on the Module page.
 
-Adding callbacks is done with the [addModuleCallback](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L138) and [addDeviceCallback](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L144) methods.  You can remove them with the [removeModuleCallback](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L153) and [removeDeviceCallback](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L158) methods.  As the callback references must match, users will need to store the references in their app or have the callbacks remove themselves.
+Adding callbacks is done with the [addModuleCallback](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L138) and [addDeviceCallback](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L144) methods.  You can remove them with the [removeModuleCallback](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L153) and [removeDeviceCallback](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L158) methods.  There is also a remove all callbacks method, [clearCallback](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L148) that can be used to quickly remove all registered callback functions.  
+
+As the callback references must match when removing individual callbacks, users will need to store the references in their app or have the callbacks remove themselves.
+
+```java
+private DeviceCallbacks dCallbacks= new DeviceCallbacks() {
+    @Override
+    public void connected() { }
+};
+
+///< Register the callback
+mwController.addDeviceCallback(dCallbacks);
+
+///< Remove the callback
+mwController.removeDeviceCallback(dCallbacks);
+```
+
+```java
+///< Callback removes itself
+mwController.addDeviceCallback(new DeviceCallbacks() {
+    @Override
+    public void connected() {
+        mwController.removeDeviceCallback(this);
+    }
+});
+```
 
 ## Connect and Disconnect
 To connect to a MetaWear board, call the [connect](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L172) method from your MetaWearController object.  If an error occurred during the connection attempt, you can register a device callback for the receivedGattError method to be alerted of the connection error.  Upon a successful connection, the [connected](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L79) callback method will be executed.
@@ -172,6 +197,14 @@ mwCtrllr.addDeviceCallback(new DeviceCallbacks() {
 });
 mwCtrllr.close(true);
 ///< mwCtrllr.waitToClose(true);
+```
+
+
+## State Saving
+By default, a controller's internal state is preserved upon disconnect.  If you wish to have the state discarded when the BLE connection is lost, call the [setRetainState](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/MetaWearController.java#L167) method with false.
+
+```java
+mwController.setRetainState(false);
 ```
 
 ## Reading Device Information
