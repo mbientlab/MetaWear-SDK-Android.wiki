@@ -485,12 +485,14 @@ debugCtrllr.resetAfterGarbageCollect();
 ```
 
 ## Event
-Event module chains actions together offline.  We have a [blog post](http://projects.mbientlab.com/?p=285) going in more depth about the module.
+Event module is used to chain a series of actions together and is started by sensor activity.  We have a [blog post](http://projects.mbientlab.com/?p=285) going in more depth about the event module.
 
 ```java
 Accelerometer accelCtrllr= (Accelerometer) mwController.getModuleController(Module.ACCELEROMETER);
 Event eventCtrllr= (Event) mwController.getModuleController(Module.EVENT);
 
+///< If there is activity on the mechanical switch (push button), 
+///< start the accelerometer
 eventCtrllr.recordMacro(MechanicalSwitch.Register.SWITCH_STATE);
 accelCtrllr.startComponents();
 eventCtrllr.stopRecord();
@@ -515,7 +517,7 @@ gpioCtrllr.readAnalogInput((byte) 0, AnalogMode.ABSOLUTE_VALUE);
 ```
 
 ## Haptic
-[Insert module description here]  
+The Haptic provides an interface to the haptic driver pin, which provides pulse width modulation.
 For circuit diagrams of how to connect a motor or buzzer to your board, check out the [hardware specification] (https://mbientlab.com/docs/MetaWearPPSv0.7.pdf) document on our documents page.
 
 ```java
@@ -528,16 +530,19 @@ hapticCtrllr.startMotor(100.f, (short) 10000);
 hapticCtrllr.startBuzzer((short) 15000);
 ```
 ## I2C
+I2C module allows you to communicate directly with the on board sensors via the I2C bus.
 
 ```java
 mwController.addModuleCallback(new I2C.Callbacks() {
     @Override
     public void receivedI2CData(byte index, byte[] data) {
-        Log.i("ExampleActivity", Arrays.toString(data));
+        Log.i("ExampleActivity", String.format("index (%d)= %s", Arrays.toString(data)));
     }
 });
 
 ```
+
+Here, we are reading register 0xd (Who Am I register) on the MMA8452q chip.  The I2C address of the chip is 0x1c and the data passed back to the receivedI2CData callback function will be 0x2a.
 
 ```java
 I2C i2cCtrllr= (I2C) mwController.getModuleController(Module.I2C);
@@ -545,16 +550,17 @@ I2C i2cCtrllr= (I2C) mwController.getModuleController(Module.I2C);
 i2cCtrllr.readData(0x1c, 0xd, 1);
 ```
 ## IBeacon
-A cool feature of the MetaWear is that it can also function as an IBeacon.  
+A cool feature of the MetaWear is that it can also function as an IBeacon.  All you need to do is call the [enableIBeacon](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/controller/IBeacon.java#L191) method.  You will need to disconnect from the board in order for it to advertise as an IBeacon.  
 
 ```java
 IBeacon ibeaconCtrllr= (IBeacon) mwController.getModuleController(Module.IBEACON);
 ibeaconCtrllr.enableIBeacon();
 ```
 
-You will need to disconnect from the board to start IBeacon mode.  
+All advertisement parameters can be modified with the setter functions in the IBeacon class
+
 ## LED
-We have a [post](http://projects.mbientlab.com/?p=656) on our blog providing more examples on how to use the LED functions.  
+The LED module allows you to control the RGB LED on board.  We have a [post](http://projects.mbientlab.com/?p=656) on our blog providing more examples on how to use the LED functions.  
 
 ```java
 LED ledCtrllr= (LED) mwController.getModuleController(Module.LED);
@@ -568,12 +574,12 @@ ledCtrllr.stop(true);
 ```
 
 ### ChannelDataWriter 
-The [ChannelDataWriter](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/controller/LED.java#L201) interface is a configuration object for configuring a color pattern.  The object 
+The [ChannelDataWriter](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/controller/LED.java#L201) interface provides methods for configuring a color channel.  
 
 ```java
 /**
- * Program a color channel to 
- * @param writer Object 
+ * Program a color channel with a simple pattern
+ * @param writer Writer object to write patterns with
  */
 public static void setFlashlightPattern(ChannelDataWriter writer) {
     writer.withHighIntensity((byte) 31).withRiseTime((short) 500)
@@ -598,6 +604,8 @@ macroCtrllr.stopRecord();
 ```
 
 ## Mechanical Switch
+This module lets to setup notifications from the on board push botton.
+
 ```java
 final MechanicalSwitch switchCtrllr= 
         (MechanicalSwitch) mwController.getModuleController(Module.MECHANICAL_SWITCH);
@@ -609,7 +617,7 @@ switchCtrllr.enableNotification();
 switchCtrllr.disableNotification();
 ```
 ## NeoPixel
-We have a [blog post](http://projects.mbientlab.com/?p=82) covering the NeoPixel in full detail.
+NeoPixel module is specifically for driving a NeoPixel strand.  We have a [blog post](http://projects.mbientlab.com/?p=82) covering how to connect a NeoPixel strand to a MetaWear board and use the methods in the NeoPixel class.
 
 ```java
 npController.initializeStrand(strandId, ColorOrdering.MW_WS2811_RGB,
@@ -625,6 +633,17 @@ npController.rotateStrand(strand, RotationDirection.TOWARDS,
 
 ```
 ## Temperature
+The temperature module provides the user with readings from the on board temperature sensor.  All values are passed back in Celsius.
+
+```java
+mwController.addModuleCallback(new Temperature.Callbacks() {
+    @Override
+    public void receivedTemperature(float degrees) {
+        Log.i("ExampleActivity", String.format("%1$.2f C", degrees));
+    }
+});
+```
+
 ```java
 final Temperature tempCtrllr= 
         (Temperature) mwController.getModuleController(Module.TEMPERATURE);
@@ -634,7 +653,7 @@ tempCtrllr.readTemperature();
 ```
 
 ### Thermistor Mode
-Alternatively we can use a thermistor to measure the temperature in place of the on board sensor.
+Alternatively we can use a thermistor to measure the temperature in place of the on board sensor.  You can enable thermistor mode with the [enableThermistorMode](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/controller/Temperature.java#L241) method.  
 
 ```java
 ///< Thermistor is attached to GPIO pin 0, and a pull down resistor
@@ -651,6 +670,22 @@ You can also program the controller to periodically sample the temperature and n
 * crosses a temperature boundary  
 
 ```java
+mwController.addModuleCallback(new Temperature.Callbacks() {
+    @Override
+    public void temperatureDeltaExceeded(float reference, float current) {
+        Log.i("ExampleActivity", String.format(Locale.US, "Reference= %.2f, Current= %.2f", 
+                    reference, current));
+    }
+
+    @Override
+    public void boundaryCrossed(float threshold, float current) {
+        Log.i("ExampleActivity", String.format(Locale.US, "Threshold= %.2f, Current= %.2f", 
+                        threshold, current));
+    }
+});
+```
+
+```java
 /**
  * Sets up temperature sampling to sample every second (1000 ms), 
  * alerting the user if the temperature fluctuates more than 5C or 
@@ -664,12 +699,48 @@ public static void setupTempSampling(SamplingConfigBuilder builder) {
 }
 ```
 ## Logging
-We have a [blog post](http://projects.mbientlab.com/?p=619) detailing the module in full.
+Logging module stores sensor data on the flash memory, to be downloaded later.  Only triggers defined in the [LoggingTrigger](https://github.com/mbientlab/Metawear-AndroidAPI/blob/1.4/src/com/mbientlab/metawear/api/util/LoggingTrigger.java) enum should be used with this module.
+We have a [blog post](http://projects.mbientlab.com/?p=619) going more in depth about this module.
+
+```java
+mwController.addModuleCallback(new Logging.Callbacks() {
+    @Override
+    public void receivedTotalEntryCount(int totalEntries) {
+        Log.i("ExampleActivity", String.format(Locale.US, "There are %d entries", 
+                totalEntries);
+    }
+
+    @Override
+    public void receivedLogEntry(LogEntry entry) {
+        Log.i("ExampleActivity", String.format("Log received: id= %d, data= %s",
+                entry.triggerId(), Arrays.toString(entry.data()));
+    }
+
+    @Override
+    public void receivedDownloadProgress(int nEntriesLeft) {
+        Log.i("ExampleActivity", String.format("Entries left: %d", nEntriesLeft));
+    }
+
+    @Override
+    public void downloadCompleted() {
+        Log.i("ExampleActivity", "Download completed!");
+    }
+});
+```
 
 ```java
 Logging logCtrllr= (Logging) mwController.getModuleController(Module.LOGGING);
 
 logCtrllr.addTrigger(LoggingTrigger.TEMPERATURE);
+///< Start the logger
+logCtrllr.startLogging();
+
+///< Other code
+
+///< Stop logging
+logCtrllr.stopLogging();
+///< Download log
+logCtrllr.downloadLog();
 ```
 ## Timer
 Timer module is used to periodically execute commands.  It will most often be used in conjunction with the event module.  
@@ -693,7 +764,7 @@ Timer timerCtrllr= (Timer) mwController.getModuleController(Module.TIMER);
 timerCtllr.addTimer(1000, (short) 10, false);
 ```
 ## Settings
-Settings module allows you to configure the Bluetooth advertisement parameters.  You can combine the macro controller with settings controller to make these changes permanent.
+Settings module allows you to configure the Bluetooth advertisement parameters.  You can combine the macro module with settings module to make these changes permanent.
 
 ```java
 final Settings settingsCtrllr= 
