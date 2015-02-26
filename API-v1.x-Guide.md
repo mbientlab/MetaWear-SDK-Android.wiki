@@ -4,42 +4,22 @@ This guide is for versions 1.x of the MetaWear Android API.  We will cover how t
 2. Setup the BroadcastReceiver  
 3. Interact with the board 
 
-# App Manifest XML File
-To use the library with your project, you will need to add the MetaWear service and Bluetooth permission to the AndroidManifest.xml file, and use at minimum SDK 18 (Android 4.3).
+# MetaWear Service
+The MetaWearBleService class is the central component for the MetaWear library.  It handles all of the Bluetooth LE functionality behind the scenes and communicates with the app via callback functions.  To have the service running in your app, add the MetaWearBleService to your AndroidManifest.xml file.
 
 ```xml
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.example.metawear"
-    android:versionCode="1"
-    android:versionName="1.0" >
-
-    <uses-sdk android:minSdkVersion="18" android:targetSdkVersion="19" />
-
-    <uses-permission android:name="android.permission.BLUETOOTH" />
-
-    <application
-        android:allowBackup="true"
-        android:icon="@drawable/ic_launcher"
-        android:label="@string/app_name"
-        android:theme="@style/AppTheme" >
+<application
+    android:allowBackup="true"
+    android:icon="@drawable/ic_launcher"
+    android:label="@string/app_name"
+    android:theme="@style/AppTheme" >
         
-        <service android:name="com.mbientlab.metawear.api.MetaWearBleService" />
-        
-        <activity
-            android:name="com.example.metawear.ExampleActivity"
-            android:label="@string/app_name" >
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
-    </application>
-</manifest>
+    <service android:name="com.mbientlab.metawear.api.MetaWearBleService" />
+    <!-- Other application info -->
+</application>
 ```
 
-# MetaWear Service
-The MetaWearBleService class is the central component for the MetaWear library.  It handles all of the Bluetooth LE functionality behind the scenes and communicates with the app via callback functions.  While the class itself does not have many public functions, it is the starting point for using the MetaWear library, thus the main activity should hold onto a reference of service object.  To retrieve a reference to the MetaWearBleService, have your main activity:  
+While the class itself does not have many public functions, it is the starting point for using the MetaWear library, thus the main activity should hold onto a reference of service object.  To retrieve a reference to the MetaWearBleService, have your main activity:  
 * Implement the ServiceConnection interface  
 * Bind the application context to the MetaWearBleService  
 * Retrieve a reference in the [onServiceConnected](http://developer.android.com/reference/android/content/ServiceConnection.html#onServiceConnected(android.content.ComponentName, android.os.IBinder)) callback function  
@@ -204,28 +184,8 @@ mwCtrllr.addDeviceCallback(new DeviceCallbacks() {
     @Override
     public void receivedGATTCharacteristic(GATTCharacteristic characteristic, 
             byte[] data) {
-        String characteristicName;
-
-        switch(characteristic) {
-        case DeviceInformation.MANUFACTURER_NAME:
-            characteristicName= "Manufacturer";
-            break;
-        case DeviceInformation.SERIAL_NUMBER:
-            characteristicName= "Serial Number";
-            break;
-        case DeviceInformation.FIRMWARE_VERSION:
-            characteristicName= "Firmware Version";
-            break;
-        case DeviceInformation.HARDWARE_VERSION:
-            characteristicName= "Hardware Version";
-            break;
-        case Battery.BATTERY_LEVEL:
-            characteristicName= "Battery Level";
-            break;
-        }
-
-        Log.i("ExampleActivity", String.format("%s= %s", new String(data), 
-                characteristicValue);
+        Log.i("ExampleActivity", String.format("%s= %s", characteristic.toString(),
+                new String(data));
     }
 
     @Override
