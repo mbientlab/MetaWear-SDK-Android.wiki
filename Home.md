@@ -1,1 +1,1 @@
-Welcome to the Metawear-AndroidAPI wiki!
+A users guide for the Android API is available on our webpage: [http://docs.mbientlab.com/?page_id=40](http://docs.mbientlab.com/?page_id=40).  It provides code examples and provides an overview of the available features.
