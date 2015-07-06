@@ -1,6 +1,6 @@
 The MetaWearBoard class is the central class for communicating with your MetaWear board.  It is similar to the old MetaWear class from previous APIs but has some key differences that we will highlight on this page.
 
-To retrieve a MetaWearBoard object, you will need a reference to the MetaWearManagerService.LocalBinder class and the BluetoothDevice object that corresponds to the MetaWear board you are using.  You can create a BluetoothDevice object with [BluetoothAdapter.getRemoteDevice](http://developer.android.com/reference/android/bluetooth/BluetoothAdapter.html#getRemoteDevice%28java.lang.String%29) if you know the MAC address or initiate a [Bluetooth LE scan](http://developer.android.com/guide/topics/connectivity/bluetooth-le.html#find) to find your board.  
+To retrieve a MetaWearBoard object, you will need a reference to the MetaWearBleService.LocalBinder class and the BluetoothDevice object that corresponds to the MetaWear board you are using.  You can create a BluetoothDevice object with [BluetoothAdapter.getRemoteDevice](http://developer.android.com/reference/android/bluetooth/BluetoothAdapter.html#getRemoteDevice%28java.lang.String%29) if you know the MAC address or initiate a [Bluetooth LE scan](http://developer.android.com/guide/topics/connectivity/bluetooth-le.html#find) to find your board.  
 
 ```java
 import android.bluetooth.BluetoothDevice;
