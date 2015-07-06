@@ -12,8 +12,10 @@ public class ExampleActivity extends Activity implements ServiceConnection {
     private MetaWearBoard mwBoard;
 
     public void retrieveBoard() {
-        BluetoothManager btManager= (BluetoothManager) getSystemService(Context.BLUETOOTH_SERVICE);
-        BluetoothDevice remoteDevice= btManager.getAdapter().getRemoteDevice(MW_MAC_ADDRESS);
+        final BluetoothManager btManager= 
+                (BluetoothManager) getSystemService(Context.BLUETOOTH_SERVICE);
+        final BluetoothDevice remoteDevice= 
+                btManager.getAdapter().getRemoteDevice(MW_MAC_ADDRESS);
 
         ///< Create a MetaWear board object for the Bluetooth Device
         mwBoard= binder.getMetaWearBoard(remoteDevice);
@@ -26,16 +28,18 @@ The device's connection state is controlled with the connect and disconnect func
 
 ```java
 import android.util.Log;
+import static com.mbientlab.metawear.MetaWearBoard.ConnectionStateHandler;
 
 public class ExampleActivity extends Activity implements ServiceConnection {
     public void connectBoard() {
-        mwBoard.setConnectionStateHandler(new MetaWearBoard.ConnectionStateHandler() {
+        mwBoard.setConnectionStateHandler(new ConnectionStateHandler() {
             @Override
             public void connected() {
                 ExampleActivity.this.runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
-                        Toast.makeText(ExampleActivity.this, "Connected", Toast.LENGTH_LONG).show();
+                        Toast.makeText(ExampleActivity.this, "Connected", 
+                                Toast.LENGTH_LONG).show();
                     }
                 });
             }
@@ -45,7 +49,8 @@ public class ExampleActivity extends Activity implements ServiceConnection {
                 ExampleActivity.this.runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
-                        Toast.makeText(ExampleActivity.this, "Connection Lost", Toast.LENGTH_LONG).show();
+                        Toast.makeText(ExampleActivity.this, "Connection Lost", 
+                                Toast.LENGTH_LONG).show();
                     }
                 });
             }
@@ -55,7 +60,8 @@ public class ExampleActivity extends Activity implements ServiceConnection {
                 ExampleActivity.this.runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
-                        Toast.makeText(ExampleActivity.this, "Error Connecting", Toast.LENGTH_LONG).show();
+                        Toast.makeText(ExampleActivity.this, "Error Connecting", 
+                                Toast.LENGTH_LONG).show();
                     }
                 });
                 Log.e("ExampleActivity", "Error connecting", error);
@@ -93,14 +99,16 @@ public class ExampleActivity extends Activity implements ServiceConnection {
                     @Override
                     public void run() {
                         Toast.makeText(ExampleActivity.this, 
-                                String.format("Rssi (%d dBm)", result), Toast.LENGTH_LONG).show();
+                                String.format("Rssi (%d dBm)", result), 
+                                Toast.LENGTH_LONG).show();
                     }
                 });
             }
 
             @Override
             public void failure(Throwable error) {
-                Log.e("AsyncResult Example", "Error reading RSSI value", error);
+                Log.e("AsyncResult Example", "Error reading RSSI value", 
+                        error);
             }
         });
     }
@@ -138,7 +146,7 @@ public class ExampleActivity extends Activity implements ServiceConnection {
                 @Override
                 public void process(final Message msg) {
                     Log.i("ExampleActivity", String.format("Switch %s" , 
-                            msg.getData(Boolean.class) ? "Pressed" : "Released"));
+                        msg.getData(Boolean.class) ? "Pressed" : "Released"));
                 }
             })
         .commit();
