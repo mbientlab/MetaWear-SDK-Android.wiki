@@ -9,28 +9,26 @@ For starters, lets create a data route that will stream button presses to your d
 
 ```java
 mwBoard.routeData().fromSwitch().subscribe(new DataSignal.MessageProcessor() {
-        @Override
-        public void process(final Message msg) {
-            Log.i("ExampleActivity", String.format("Switch %s" , msg.getData(Boolean.class) ? "Pressed" : 
-                    "Released"));
-        }
-    })
-.commit();
+    @Override
+    public void process(final Message msg) {
+        Log.i("ExampleActivity", String.format("Switch %s" , 
+                msg.getData(Boolean.class) ? "Pressed" : "Released"));
+    }
+}).commit();
 ```
 
 Attaching a subscriber to the route is done by calling subscribe.  The subscribe function takes in a MessageProcessor object which processes each message received from your data source.  In a similar vein, you can replace the subscriber with a logger to your route to instead store data to the board's flash memory and retrieve it later.
 
 ```java
-mwBoard.routeData().fromSwitch()
-        .log(new DataSignal.MessageProcessor() {
-            @Override
-            public void process(final Message msg) {
-                Log.i("ExampleActivity", String.format(""%tY%<tm%<td-%<tH:%<tM:%<tS.%<tL": Switch %s" ,
-                        msg.getTimestamp(),
-                        msg.getData(Boolean.class) ? "Pressed" : "Released"));
-            }
-        })
-.commit();
+mwBoard.routeData().fromSwitch().log(new DataSignal.MessageProcessor() {
+    @Override
+    public void process(final Message msg) {
+        Log.i("ExampleActivity", String.format(
+                "%tY%<tm%<td-%<tH:%<tM:%<tS.%<tL": Switch %s" ,
+                msg.getTimestamp(),
+                msg.getData(Boolean.class) ? "Pressed" : "Released"));
+    }
+}).commit();
 ```
 
 ## Messages ##
@@ -45,17 +43,18 @@ Another signal component you can add to the route are data filters.  Data filter
 import com.mbientlab.metawear.processor.Comparison;
 
 mwBoard.routeData().fromSwitch()
-        ///< Button presses correspond to a 1 in the sensor data
-        .filter(new Comparison(Comparison.Operation.EQ, 1)).subscribe(new DataSignal.MessageProcessor() {
-            @Override
-            public void process(final Message msg) {
-                ///< Add this here to ensure the subscriber only receives press events
-                if (!msg.getData(Boolean.class)) {
-                    Log.e("ExampleActivity", "This log call should never be executed");
-                }
-                Log.i("ExampleActivity", "Button pressed");
+    ///< Button presses correspond to a 1 in the sensor data
+    .filter(new Comparison(Comparison.Operation.EQ, 1))
+    .subscribe(new DataSignal.MessageProcessor() {
+        @Override
+        public void process(final Message msg) {
+            ///< Add this here to ensure the subscriber only receives press events
+            if (!msg.getData(Boolean.class)) {
+                Log.e("ExampleActivity", "This log call should never be executed");
             }
-        })
+            Log.i("ExampleActivity", "Button pressed");
+        }
+    })
 .commit();
 ```
 
@@ -74,12 +73,14 @@ Unlike data filters, transformers modify the incoming data and possibly convert 
 import com.mbientlab.metawear.processor.Accumulator;
 
 mwBoard.routeData().fromSwitch()
-        .transformer(new Accumulator()).subscribe(new DataSignal.MessageProcessor() {
-            @Override
-            public void process(final Message msg) {
-                Log.i("ExampleActivity", String.format("Button press #%d", msg.getData(Byte.class)));
-            }
-        })
+    .transformer(new Accumulator())
+    .subscribe(new DataSignal.MessageProcessor() {
+        @Override
+        public void process(final Message msg) {
+            Log.i("ExampleActivity", String.format("Button press #%d", 
+                    msg.getData(Byte.class)));
+        }
+    })
 .commit();
 ```
 
