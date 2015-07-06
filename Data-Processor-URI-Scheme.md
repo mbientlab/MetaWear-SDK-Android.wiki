@@ -145,7 +145,7 @@ No query string required for rss.
 ```java
 ///< equivalent to: transform(new Rss())
 ///< Compute RSS value of the accelerometer XYZ axis data i.e. vector magnitude
-fromAccelAxis().transform("rms")
+fromAccelAxis().transform("rss")
 ```
 
 # Time #
