@@ -53,18 +53,23 @@ mwBoard.routeData().fromSwitch().monitor(new DataSignal.ActivityMonitor() {
 ```
 
 # Switch Controller Example #
-To fully showcase the spliiter and signal monitor, we will implement the LED switch controller from the [event processing blog post](http://projects.mbientlab.com/advanced-event-handling-with-the-onboard-data-processor-cont/).  As you may recall, the switch controller was created by accumulating the switch data and computing sum mod 2, giving us an off/on setup for button presses.  The result of the modulus computation was then fed through two comparisons to see if it were 0 or 1, then execute the appropriate MetaWear command.  For the first step, lets attach the accumulator and math transformers to the switch.
+To fully showcase the spliiter and signal monitor, we will implement the LED switch controller from the [event processing blog post](http://projects.mbientlab.com/advanced-event-handling-with-the-onboard-data-processor-cont/).  As you may recall, the switch controller was created by accumulating the switch data and computing sum mod 2, giving us an off/on setup for button presses.  The result of the modulus computation was then fed through two comparisons to see if it were 0 or 1, then execute the appropriate MetaWear command.  This example uses a string URI to configure the data processors, more details are provided on its [wiki page](Data Processor URI Scheme).
+
+For the first step, lets attach the accumulator and math transformers to the switch.
 
 ```java
-mwBoard.routeData().fromSwitch().transform("accumulator").transform("math?operation=modulus&rhs=2")
+mwBoard.routeData().fromSwitch().transform("accumulator")
+        .transform("math?operation=modulus&rhs=2")
 ```
 
 At this point, we will use the splitter to attach different processing chains to all possible results of the modulus computation.  The first branch we attach handles the case of the operation equaling 1.  If the result is one, turn on the blue LED.
 
 ```java
-mwBoard.routeData().fromSwitch().transform("accumulator").transform("math?operation=modulus&rhs=2")
+mwBoard.routeData().fromSwitch().transform("accumulator")
+.transform("math?operation=modulus&rhs=2")
 .split()
-    .branch().filter("comparison?operation=eq&reference=1").monitor(new DataSignal.ActivityMonitor() {
+    .branch().filter("comparison?operation=eq&reference=1")
+    .monitor(new DataSignal.ActivityMonitor() {
          @Override
          public void onSignalActive() {
              Led ledCtrllr = mwBoard.getModule(Led.class);
@@ -81,9 +86,11 @@ mwBoard.routeData().fromSwitch().transform("accumulator").transform("math?operat
 On the second branch, in which the result is 0, we turn off the LED.
 
 ```java
-mwBoard.routeData().fromSwitch().transform("accumulator").transform("math?operation=modulus&rhs=2")
+mwBoard.routeData().fromSwitch().transform("accumulator")
+.transform("math?operation=modulus&rhs=2")
 .split()
-    .branch().filter("comparison?operation=eq&reference=1").monitor(new DataSignal.ActivityMonitor() {
+    .branch().filter("comparison?operation=eq&reference=1")
+    .monitor(new DataSignal.ActivityMonitor() {
          @Override
          public void onSignalActive() {
              Led ledCtrllr = mwBoard.getModule(Led.class);
@@ -95,7 +102,8 @@ mwBoard.routeData().fromSwitch().transform("accumulator").transform("math?operat
              ledCtrllr.play(false);
          }
     })
-    .branch().filter("comparison?operation=eq&reference=0").monitor(new DataSignal.ActivityMonitor() {
+    .branch().filter("comparison?operation=eq&reference=0")
+    .monitor(new DataSignal.ActivityMonitor() {
         @Override
         public void onSignalActive() {
             mwBoard.getModule(Led.class).stop(true);
