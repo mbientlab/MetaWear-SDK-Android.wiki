@@ -24,7 +24,7 @@ mwBoard.routeData().fromSwitch().log(new DataSignal.MessageProcessor() {
     @Override
     public void process(final Message msg) {
         Log.i("ExampleActivity", String.format(
-                "%tY%<tm%<td-%<tH:%<tM:%<tS.%<tL": Switch %s" ,
+                "%tY%<tm%<td-%<tH:%<tM:%<tS.%<tL: Switch %s" ,
                 msg.getTimestamp(),
                 msg.getData(Boolean.class) ? "Pressed" : "Released"));
     }
