@@ -1,6 +1,6 @@
 Data routes are the new mechanism for manipulating sensor data.  They replace the old callback driven setup with a Java DSL for expressing what to do with sensor data.  You will be using these routes to stream or log data, performing on board data processing, and programming the board to react to sensor activity.
 
-Routes are created by calling MetaWearBoard.routeData.  From there, you use the RouteBuilder the method returns to select the origin of your data i.e. which sensor will serve as the data source for your route.  After selecting your data source, you can then attach various signal components to your route to manipulate the data flow before finally committing the route to the board.  
+Routes are created by calling [MetaWearBoard.routeData](https://github.com/mbientlab/Metawear-AndroidAPI/blob/2.0.0-beta.01/library/src/main/java/com/mbientlab/metawear/MetaWearBoard.java#L64).  From there, you use the RouteBuilder the method returns to select the origin of your data i.e. which sensor will serve as the data source for your route.  After selecting your data source, you can then attach various signal components to your route to manipulate the data flow before finally committing the route to the board.  
 
 This guide will cover the basics of data routes and will provide you with the foundation needed to build simple routes.  More advanced features and complex examples will be covered in later guides.
 
@@ -32,7 +32,7 @@ mwBoard.routeData().fromSwitch().log(new DataSignal.MessageProcessor() {
 ```
 
 ## Messages ##
-In the MessageProcessor class that you override, the process function has one parameter of type Message.  The Message class is a generic container that wraps the raw sensor data and also attaches a few attributes to the data.  Extracting data is done by calling getData and passing in the type that the data should be interpreted as.
+In the MessageProcessor class that you override, the process function has one parameter of type Message.  The Message class is a generic container that wraps the raw sensor data and also attaches a few attributes to the data.  Extracting data is done by calling [Message.getData](https://github.com/mbientlab/Metawear-AndroidAPI/blob/2.0.0-beta.01/library/src/main/java/com/mbientlab/metawear/Message.java#L64) and passing in the type that the data should be interpreted as.
 
 In the above switch example, switch sensor data can be interpreted as both a boolean or a byte thus the valid parameters for the getData function are either Boolean.class or Byte.class.  For more specifics on the different Message classes, check out the documentation for the Message subclass for the specific sensor you are working with.
 
@@ -58,7 +58,7 @@ mwBoard.routeData().fromSwitch()
 .commit();
 ```
 
-Filters are configured either with DataFilter tokens or a String URI.  The above sample code uses the token version of the filter function by passing in a Comparison token.  Alternatively, the filter function could have been called as follows:
+Filters are configured either with DataFilter tokens or a String URI.  The above sample code uses the token version of the filter function by passing in a Comparison token.  Alternatively, the filter function could have been called using a string URI to configure the filter.
 
 ```java
 .filter("comparison?operation=eq&reference=1")
@@ -84,4 +84,4 @@ mwBoard.routeData().fromSwitch()
 .commit();
 ```
 
-You may have noticed, that the getData method is now called with Byte.class instead of Boolean.class.  This is because interpreting the accumulated data as a boolean is nonsensical given our goal of counting button presses.  In this context, interpreting the data as a byte makes more sense.  You will need to think about what you expect your data to look like when adding transformers in your route to make the appropriate type casting on the received data.
+You may have noticed, that the [Message.getData](https://github.com/mbientlab/Metawear-AndroidAPI/blob/2.0.0-beta.01/library/src/main/java/com/mbientlab/metawear/Message.java#L64) method is now called with Byte.class instead of Boolean.class.  This is because interpreting the accumulated data as a boolean is nonsensical given our goal of counting button presses.  In this context, interpreting the data as a byte makes more sense.  You will need to think about what you expect your data to look like when adding transformers in your route to make the appropriate type casting on the received data.
