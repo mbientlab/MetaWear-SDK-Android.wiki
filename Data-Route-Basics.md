@@ -34,7 +34,7 @@ mwBoard.routeData().fromSwitch().log(new DataSignal.MessageProcessor() {
 ## Messages ##
 In the MessageProcessor class that you override, the process function has one parameter of type Message.  The Message class is a generic container that wraps the raw sensor data and also attaches a few attributes to the data.  Extracting data is done by calling [Message.getData](https://github.com/mbientlab/Metawear-AndroidAPI/blob/2.0.0-beta.01/library/src/main/java/com/mbientlab/metawear/Message.java#L64) and passing in the type that the data should be interpreted as.
 
-In the above switch example, switch sensor data can be interpreted as both a boolean or a byte thus the valid parameters for the getData function are either Boolean.class or Byte.class.  For more specifics on the different Message classes, check out the documentation for the Message subclass for the specific sensor you are working with.
+In the above switch example, switch sensor data can be interpreted as both a boolean or a byte thus the valid parameters for the getData function are either Boolean.class or Byte.class.  More specifics about the different Message classes are provided [[here|Messages]].
 
 # Data Filter #
 Another signal component you can add to the route are data filters.  Data filters act like gates, controlling the flow of data in your route by only allowing data through that satisfies their condition.  Lets further expand on our switch example by adding a comparison filter to remove button releases from our subscriber.
@@ -64,7 +64,7 @@ Filters are configured either with DataFilter tokens or a String URI.  The above
 .filter("comparison?operation=eq&reference=1")
 ```
 
-Specifics on the URI format are provided [here](Data Processor URI Scheme).
+Specifics on the URI format are provided [[here|Data Processor URI Scheme]].
 
 # Data Transformer #
 Unlike data filters, transformers modify the incoming data and possibly convert it into different forms.  Transformers are also configured with either DataTransformer tokens or a String URI.  If you are using the String URI method, check the documentation of the transformer you are using for more details on the URI format.  Lets replace the filter with an accumulator transformer, which we will use to count the number of button presses.
