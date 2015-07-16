@@ -30,7 +30,7 @@ Like a subscriber and logger, activity monitors function like a wire tap, only l
 mwBoard.routeData().fromAnalogGpio((byte) 0, Gpio.AnalogReadMode.ADC)
     .monitor(new DataSignal.ActivityMonitor() {
          @Override
-         public void onSignalActive() {
+         public void onSignalActive(Map<String, DataProcessor> processors, MessageToken signalData) {
              ///< Start the LED when adc data is read
              Led ledCtrllr = mwBoard.getModule(Led.class);
              ledCtrllr.writeChannelAttributes(Led.ColorChannel.GREEN)
@@ -45,7 +45,7 @@ mwBoard.routeData().fromAnalogGpio((byte) 0, Gpio.AnalogReadMode.ADC)
 
 mwBoard.routeData().fromSwitch().monitor(new DataSignal.ActivityMonitor() {
     @Override
-    public void onSignalActive() {
+    public void onSignalActive(Map<String, DataProcessor> processors, MessageToken signalData) {
         ///< Stop the led when the button is pressed
         mwBoard.getModule(Led.class).stop(true);
     }
@@ -92,7 +92,7 @@ mwBoard.routeData().fromSwitch().transform("accumulator")
     .branch().filter("comparison?operation=eq&reference=1")
     .monitor(new DataSignal.ActivityMonitor() {
          @Override
-         public void onSignalActive() {
+         public void onSignalActive(Map<String, DataProcessor> processors, MessageToken signalData) {
              Led ledCtrllr = mwBoard.getModule(Led.class);
              ledCtrllr.writeChannelAttributes(Led.ColorChannel.BLUE)
                      .withRiseTime((short) 0).withPulseDuration((short) 1000)
@@ -103,7 +103,7 @@ mwBoard.routeData().fromSwitch().transform("accumulator")
          }
     })
     .branch().filter("comparison?operation=eq&reference=0")
-    .monitor(new DataSignal.ActivityMonitor() {
+    .monitor(new DataSignal.ActivityMonitor(Map<String, DataProcessor> processors, MessageToken signalData) {
         @Override
         public void onSignalActive() {
             mwBoard.getModule(Led.class).stop(true);
