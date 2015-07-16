@@ -1,4 +1,4 @@
-An alternative to configuring data processors (filters and transformers) is to use a String URI.  The configuration URI is a combination of a scheme and query string.  The scheme and query string are separated by a question mark (?) and the query fields are separated by an ampersand (&).  
+An alternative to configuring data processors is to use a string URI.  The configuration URI is a combination of a scheme and query string.  The scheme and query string are separated by a question mark (?) and the query fields are separated by an ampersand (&).  
 
 ```java
 "[scheme]?[field1=value1]&[field2=value2]...&[fieldN=valueN]"
@@ -6,20 +6,19 @@ An alternative to configuring data processors (filters and transformers) is to u
 
 The following tables provide a brief overview of the available transformers and filters and their scheme string.  Further details about each scheme is given in the below sections.
 
-Transformer | Description | Scheme
-------------|-------------|------------
-Accumulator | Computes a running sum of all data received | accumulator
-Average | Calculates a running average of the input data over a given sample size | average
-Math | Performs a mathematical operation on the input | math
-Rms | Combines multi-component data by computing root mean square | rms
-Rss | Combines multi-component data by computing root sum square | rss
-Time | Periodically output the difference between the current and previous input | time
-
-Filter | Description | Scheme
--------|-------------|------------
-Comparison | Only allow data through that satisfies the comparison | comparison
-Passthrough | A gate that users can manually control | passthrough
-Time | Periodically allow data through | time
+Processor | Type | Description | Scheme
+----------|------|-------------|------------
+Accumulator | transformer | Computes a running sum of all data received | accumulator
+Average | transformer | Calculates a running average of the input data over a given sample size | average
+Comparison | filter | Only allow data through that satisfies the comparison | comparison
+Delta | both | Only allow data through that exceeds a relative offset from a reference value | delta
+Math | transformer | Performs a mathematical operation on the input | math
+Passthrough | filter | A gate that users can manually control | passthrough
+Rms | transformer | Combines multi-component data by computing root mean square | rms
+Rss | transformer | Combines multi-component data by computing root sum square | rss
+Sample | filter| Only allow every Nth data sample through | sample
+Threshold | both | Only allow data through that crosses a boundary | threshold
+Time | both | Periodically allow data through | time
 
 # Accumulator #
 Field | Description | Required
@@ -27,14 +26,14 @@ Field | Description | Required
 output | Output size of the running sum.  If not specified, it will infer the output size based on the input | No
 
 ```java
-///< equivalent to: transform(new Accumulator((byte) 4))
+///< equivalent to: process(new Accumulator((byte) 4))
 ///< accumulate input and allocate 4 bytes for the output regardless of input
-transform("accumulator?output=4")
+process("accumulator?output=4")
 
-///< equivalent to: fromSwitch().transform(new Accumulator())
+///< equivalent to: fromSwitch().process(new Accumulator())
 ///< accumulate input and infer the output size based in the input signal
 ///< will implicitly allocate 1 byte because switch data is only 1 byte
-fromSwitch().transform("accumulator")
+fromSwitch().process("accumulator")
 ```
 
 # Average #
@@ -43,9 +42,9 @@ Field | Description | Required
 sampleSize | How many data samples to compute a running average of | Yes
 
 ```java
-///< equivalent to: transform(new Average((byte) 16))
+///< equivalent to: process(new Average((byte) 16))
 ///< Compute a running average over the past 16 samples
-transform("average?sampleSize=16")
+process("average?sampleSize=16")
 ```
 
 # Comparison #
@@ -65,15 +64,39 @@ Greater Than | True if input is greater than the reference | gt
 Greater Than Or Equals | True if input is greater than or equal to the reference | gte
 
 ```java
-///< equivalent to: filter(new Comparison(Comparison.Operation.EQ, 511))
+///< equivalent to: process(new Comparison(Comparison.Operation.EQ, 511))
 ///< Only allow data that is equal to 511 to pass, infer signed or unsigned based on input
-filter("comparison?operation=eq&reference=511")
+process("comparison?operation=eq&reference=511")
 
-///< equivalent to: filter(new Comparison(Comparison.Operation.LTE, 511, true))
+///< equivalent to: process(new Comparison(Comparison.Operation.LTE, 511, true))
 ///< Only allow data less than or equal to 511 to pass, use a signed comparison
-filter("comparison?operation=lte&reference=511&signed=true")
+process("comparison?operation=lte&reference=511&signed=true")
 ```
 
+# Delta #
+
+Field | Description | Required
+------|-------------|---------
+mode | Sets the operation mode of the delta processor | Yes
+threshold | The limit that the relative distance between the current and reference values must exceed  | Yes
+
+Mode | Description | Value
+----------|-------------|------
+Absolute | Output the value as is | abs
+Differential | Opposite the difference between the current and reference values | diff
+Binary | 1 for positive difference, -1 for negative difference | bin
+
+```java
+///< Equivalent to: fromTemperature().process(new Delta(Delta.Mode.DIFFERENTIAL, 2.f))
+///< Only allow data through that is 2 degrees or higher from a reference value 
+///< and output the difference
+fromTemperature().process("delta?mode=diff&threshold=2.0")
+
+///< Equivalent to: fromTemperature().process(new Delta(Delta.Mode.BINARY, 4.f))
+///< Only allow data through that is 4 degrees or higher from a reference value 
+///< and output 1 or -1 to signify positive or negative difference, respectively
+fromTemperature().process("delta?mode=bin&threshold=4.0")
+```
 # Math #
 Field | Description | Required
 ------|-------------|---------
@@ -95,13 +118,13 @@ Subtraction | Subtracts the input data with an offset | sub | 2
 Absolute Value | Computes the absolute value of the ipnut | abs | 1
 
 ```java
-///< equivalent to: transform(new Math(Math.Operation.ADD, 273.15))
+///< equivalent to: fromTemperature().process(new Math(Math.Operation.ADD, 273.15))
 ///< Add 273.15 to the input, infer signed operation based on input
-transform("math?operation=add&rhs=273.15")
+fromTemperature().process("math?operation=add&rhs=273.15")
 
-///< equivalent to: transform(new Math(Math.Operation.ADD, 273.15, true))
+///< equivalent to: fromTemperature().process(new Math(Math.Operation.ADD, 273.15, true))
 ///< Add 273.15 to the input with signed addition
-transform("math?operation=add&rhs=273.15&signed=true")
+fromTemperature().process("math?operation=add&rhs=273.15&signed=true")
 ```
 
 # Passthrough #
@@ -117,48 +140,89 @@ Conditional | If value is 0, unconditionally block all data.  If value is 1, all
 Count | Only allow a fixed number of data samples through | count
 
 ```java
-///< equivalent to: filter(new Passthrough())
+///< equivalent to: process(new Passthrough())
 ///< passthrough filter allowing all data through
-filter("passthrough?mode=all")
+process("passthrough?mode=all")
 
-///< equivalent to: filter(new Passthrough(Passthrough.Mode.CONDITIONAL, (short) 0))
+///< equivalent to: process(new Passthrough(Passthrough.Mode.CONDITIONAL, (short) 0))
 ///< do not allow data through for now
-filter("passthrough?mode=conditional&value=0")
+process("passthrough?mode=conditional&value=0")
 
-///< equivalent to: filter(new Passthrough(Passthrough.Mode.COUNT, (short) 4))
+///< equivalent to: process(new Passthrough(Passthrough.Mode.COUNT, (short) 4))
 ///< only allow 4 samples through
-filter("passthrough?mode=count&value=4")
+process("passthrough?mode=count&value=4")
 ```
 
 # Rms #
 No query string required for rms.
 
 ```java
-///< equivalent to: transform(new Rms())
+///< equivalent to: fromAccelAxis().process(new Rms())
 ///< Compute RMS value of the accelerometer XYZ axis data
-fromAccelAxis().transform("rms")
+fromAccelAxis().process("rms")
 ```
 
 # Rss #
 No query string required for rss.
 
 ```java
-///< equivalent to: transform(new Rss())
+///< equivalent to: fromAccelAxis().process(new Rss())
 ///< Compute RSS value of the accelerometer XYZ axis data i.e. vector magnitude
-fromAccelAxis().transform("rss")
+fromAccelAxis().process("rss")
+```
+
+# Sample #
+Field | Description | Required
+------|-------------|---------
+binSize | Number of elements to  | Yes
+
+```java
+///< Equivalent to: process(new Sample((byte) 4))
+///< Only let every 4th sample through
+process("sample?binSize=4")
+```
+
+# Threshold #
+Field | Description | Required
+------|-------------|---------
+hysteresis | Minimum distance between the limit and value to signal a successful crossing.  Use with data that may frequently oscillate around the threshold limit. | No
+limit | Boundary the data must cross | Yes
+mode | Processor output mode | Yes
+
+Mode | Description | Value
+----------|-------------|------
+Absolute | Output the value as is | abs
+Binary | 1 if data rose above the limit, -1 if data fell below the limit | bin
+
+```java
+///< Equivalent to: fromTemperature().process(new Threshold(30.f, Threshold.Mode.ABSOLUTE))
+///< Only allow data through that crosses the 30 degree limit
+fromTemperature().process("threshold?limit=30.0&mode=abs")
+
+///< Equivalent to: fromTemperature().process(new Threshold(30.f, Threshold.Mode.BINARY))
+///< Only allow data through that crosses the 30 degree limit, convert the data to 
+///< a 1 if higher, or -1 if lower than the limit
+fromTemperature().process("threshold?limit=30.0&mode=bin")
 ```
 
 # Time #
 Field | Description | Required
 ------|-------------|---------
+mode | Processor output mode | Yes
 period | How often to allow data through.  Specify value in milliseconds | Yes
 
-```java
-///< equivalent to: transform(new Time(10000))
-///< Allow the difference between the current and previous value through every 10 seconds
-transform("time?period=10000")
+Mode | Description | Value
+----------|-------------|------
+Absolute | Output the value as is | abs
+Differential | Output the difference between the current and previous value | diff
 
-///< equivalent to: filter(new Time(15000))
+
+```java
+///< equivalent to: process(new Time(10000, Time.Mode.DIFFERENTIAL))
+///< Allow the difference between the current and previous value through every 10 seconds
+process("time?period=10000?mode=diff")
+
+///< equivalent to: process(new Time(15000, Time.Mode.ABSOLUTE))
 ///< Allow data through every 15 seconds
-filter("time?period=15000")
+process("time?period=15000?mode=abs")
 ```
