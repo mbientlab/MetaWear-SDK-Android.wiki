@@ -36,15 +36,18 @@ In the MessageProcessor class that you override, the process function has one pa
 
 In the above switch example, switch sensor data can be interpreted as both a boolean or a byte thus the valid parameters for the getData function are either Boolean.class or Byte.class.  More specifics about the different Message classes are provided [[here|Messages]].
 
-# Data Filter #
-Another signal component you can add to the route are data filters.  Data filters act like gates, controlling the flow of data in your route by only allowing data through that satisfies their condition.  Lets further expand on our switch example by adding a comparison filter to remove button releases from our subscriber.
+# Data Processor #
+Another signal component you can add to the route is a data processor.  Data processors manipulate data on-board before passing the output to the next route component.  There are two different types of data processors: filters and transformers.  Both are added to the route via the process function and configured either with a ProcessorConfig object or string URI.  Specifics on the URI format are provided [[here|Data Processor URI Scheme]].
+
+## Filter ##
+Filters act like gates, controlling the flow of data in your route by only allowing data through when certain conditions are met.  Lets further expand on our switch example by adding a comparison filter to remove button releases from our subscriber.
 
 ```java
 import com.mbientlab.metawear.processor.Comparison;
 
 mwBoard.routeData().fromSwitch()
     ///< Button presses correspond to a 1 in the sensor data
-    .filter(new Comparison(Comparison.Operation.EQ, 1))
+    .process(new Comparison(Comparison.Operation.EQ, 1))
     .subscribe(new DataSignal.MessageProcessor() {
         @Override
         public void process(final Message msg) {
@@ -58,22 +61,20 @@ mwBoard.routeData().fromSwitch()
 .commit();
 ```
 
-Filters are configured either with DataFilter tokens or a String URI.  The above sample code uses the token version of the filter function by passing in a Comparison token.  Alternatively, the filter function could have been called using a string URI to configure the filter.
+As mentioned above, the process function could have been called using a string URI to configure the filter.  Below is the string URI equivalent of the Comparison object passed in:
 
 ```java
-.filter("comparison?operation=eq&reference=1")
+.process("comparison?operation=eq&reference=1")
 ```
 
-Specifics on the URI format are provided [[here|Data Processor URI Scheme]].
-
-# Data Transformer #
-Unlike data filters, transformers modify the incoming data and possibly convert it into different forms.  Transformers are also configured with either DataTransformer tokens or a String URI.  If you are using the String URI method, check the documentation of the transformer you are using for more details on the URI format.  Lets replace the filter with an accumulator transformer, which we will use to count the number of button presses.
+## Transformer ##
+Unlike filters, transformers modify the incoming data, possibly converting it into different forms.  Instead of filtering out button releases, lets transform the button data into a count of how many times the button was pressed.
 
 ```java
 import com.mbientlab.metawear.processor.Accumulator;
 
 mwBoard.routeData().fromSwitch()
-    .transformer(new Accumulator())
+    .process(new Accumulator())
     .subscribe(new DataSignal.MessageProcessor() {
         @Override
         public void process(final Message msg) {
