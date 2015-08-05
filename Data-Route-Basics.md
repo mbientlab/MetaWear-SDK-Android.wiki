@@ -1,22 +1,22 @@
 Data routes are the new mechanism for manipulating sensor data.  They replace the old callback driven setup with a Java DSL for expressing what to do with sensor data.  You will be using these routes to stream or log data, performing on board data processing, and programming the board to react to sensor activity.
 
-Routes are created by calling [MetaWearBoard.routeData](https://github.com/mbientlab/Metawear-AndroidAPI/blob/2.0.0-beta.01/library/src/main/java/com/mbientlab/metawear/MetaWearBoard.java#L64).  From there, you use the RouteBuilder the method returns to select the origin of your data i.e. which sensor will serve as the data source for your route.  After selecting your data source, you can then attach various signal components to your route to manipulate the data flow before finally committing the route to the board.  
+Routes are created by calling the routeData method from one of the sensor classes.  From there, you use the SourceSelector class to choose the origin of your data source.  After selecting your data source, you can then attach various signal components to your route to manipulate the data flow before finally committing the route to the board.  
 
 This guide will cover the basics of data routes and will provide you with the foundation needed to build simple routes.  More advanced features and complex examples will be covered in later guides.
 
-# Receiving Data #
-For starters, lets create a data route that will stream button presses to your device using a subscriber, which is a data listener that streams data to your mobile device.  
+# Streaming Data #
+For starters, lets breakdown the switch example from the [[MetaWearBoard Class]] page.  
 
 ```java
-mwBoard.routeData().fromSwitch().subscribe(new DataSignal.MessageProcessor() {
-    @Override
-    public void process(final Message msg) {
-        Log.i("ExampleActivity", String.format("Switch %s" , 
-                msg.getData(Boolean.class) ? "Pressed" : "Released"));
-    }
-}).commit();
+try {
+    Switch switchModule= mwBoard.getModuleController(Switch.class);
+    switchModule.routeData().fromSensor().stream(SWITCH_STREAM_KEY).commit()
+} catch (UnsupportedModuleException e) {
+    
+}
 ```
 
+First off, we will need to retrieve a reference 
 Attaching a subscriber to the route is done by calling subscribe.  The subscribe function takes in a MessageProcessor object which processes each message received from your data source.  In a similar vein, you can replace the subscriber with a logger to your route to instead store data to the board's flash memory and retrieve it later.
 
 ```java
