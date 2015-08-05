@@ -1,1 +1,1 @@
-A users guide for the Android API is available on our webpage: [http://docs.mbientlab.com/?page_id=40](http://docs.mbientlab.com/?page_id=40).  It provides code examples and provides an overview of the available features.
+The project's wiki is serving as a temporary home for API v2.0.0 documentation.  Before reading any pages on the wiki, you should first review the project's [README](https://github.com/mbientlab/Metawear-AndroidAPI).  Once you have your app framework established, then continue reading about the [[MetaWearBoard Class]]
