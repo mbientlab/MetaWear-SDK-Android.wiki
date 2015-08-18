@@ -11,9 +11,11 @@ Processor | Type | Description | Scheme
 Accumulator | transformer | Computes a running sum of all data received | accumulator
 Average | transformer | Calculates a running average of the input data over a given sample size | average
 Comparison | filter | Only allow data through that satisfies the comparison | comparison
+Counter | transformer | Counts the number of data samples that pass through | counter
 Delta | both | Only allow data through that exceeds a relative offset from a reference value | delta
 Math | transformer | Performs a mathematical operation on the input | math
 Passthrough | filter | A gate that users can manually control | passthrough
+Pulse | transformer | Detects and quantifies a pulse over a set of data | pulse
 Rms | transformer | Combines multi-component data by computing root mean square | rms
 Rss | transformer | Combines multi-component data by computing root sum square | rss
 Sample | filter| Only allow every Nth data sample through | sample
@@ -73,6 +75,20 @@ process("comparison?operation=eq&reference=511")
 process("comparison?operation=lte&reference=511&signed=true")
 ```
 
+# Counter #
+Field | Description | Required
+------|-------------|---------
+size | Size of the counter, between [1, 4] bytes.  If not specified, defaults to 1 byte (counts to 255) | No
+
+```java
+///< equivalent to: process(new Counter((byte) 2))
+///< Count number of samples, up to 65535
+process("counter?size=2")
+
+///< equivalent to: process(new Counter())
+///< Count number of samples, up to 255
+process("counter")
+```
 # Delta #
 
 Field | Description | Required
@@ -151,6 +167,25 @@ process("passthrough?mode=conditional&value=0")
 ///< equivalent to: process(new Passthrough(Passthrough.Mode.COUNT, (short) 4))
 ///< only allow 4 samples through
 process("passthrough?mode=count&value=4")
+```
+
+# Pulse #
+Field | Description | Required
+------|-------------|---------
+mode | Sets the output mode of the processor | Yes
+threshold | Value the sensor data must exceed for a valid pulse | Yes
+width | Number of samples that exceed the threshold | No
+
+Mode | Description | Value
+----------|-------------|------
+area | Output sum of all data samples in the pulse | area
+peak | Output max value in the pulse | peak
+width | Output number of samples in the pulse | width
+
+```java
+///< equivalent to: process(new Pulse(Pulse.OutputMode.AREA, 1.f, (short) 16))
+///< pulse detector looking for a pulse above 1g consisting of min 16 samples
+fromXAxis().process("pulse?mode=area&threshold=1.0&width=16")
 ```
 
 # Rms #
