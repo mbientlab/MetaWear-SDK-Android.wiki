@@ -213,7 +213,7 @@ binSize | Number of elements to  | Yes
 
 ```java
 ///< Equivalent to: process(new Sample((byte) 4))
-///< Only let every 4th sample through
+///< Only let data through once 4 samples have been collected
 process("sample?binSize=4")
 ```
 
