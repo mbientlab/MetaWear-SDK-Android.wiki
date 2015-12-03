@@ -255,9 +255,9 @@ Differential | Output the difference between the current and previous value | di
 ```java
 ///< equivalent to: process(new Time(10000, Time.Mode.DIFFERENTIAL))
 ///< Allow the difference between the current and previous value through every 10 seconds
-process("time?period=10000?mode=diff")
+process("time?period=10000&mode=diff")
 
 ///< equivalent to: process(new Time(15000, Time.Mode.ABSOLUTE))
 ///< Allow data through every 15 seconds
-process("time?period=15000?mode=abs")
+process("time?period=15000&mode=abs")
 ```
