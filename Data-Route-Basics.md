@@ -5,7 +5,7 @@ Routes are created by calling the routeData method from one of the sensor classe
 This guide will cover the basics of data routes and will provide you with the foundation needed to build simple routes.  More advanced features and complex examples will be covered in later guides.
 
 # Streaming Data #
-For starters, lets breakdown the switch example from the [[MetaWearBoard Class]] page.  
+For starters, lets break down the switch example from the [[MetaWearBoard Class]] page.  
 
 ```java
 try {
@@ -16,8 +16,7 @@ try {
 }
 ```
 
-First off, we will need to retrieve a reference 
-Attaching a subscriber to the route is done by calling subscribe.  The subscribe function takes in a MessageProcessor object which processes each message received from your data source.  In a similar vein, you can replace the subscriber with a logger to your route to instead store data to the board's flash memory and retrieve it later.
+First off, we will need to retrieve a reference.  Attaching a subscriber to the route is done by calling subscribe.  The subscribe function takes in a MessageProcessor object which processes each message received from your data source.  In a similar vein, you can replace the subscriber with a logger to instead store data to the board's flash memory and retrieve it later.
 
 ```java
 mwBoard.routeData().fromSwitch().log(new DataSignal.MessageProcessor() {
@@ -40,7 +39,7 @@ In the above switch example, switch sensor data can be interpreted as both a boo
 Another signal component you can add to the route is a data processor.  Data processors manipulate data on-board before passing the output to the next route component.  There are two different types of data processors: filters and transformers.  Both are added to the route via the process function and configured either with a ProcessorConfig object or string URI.  Specifics on the URI format are provided [[here|Data Processor URI Scheme]].
 
 ## Filter ##
-Filters act like gates, controlling the flow of data in your route by only allowing data through when certain conditions are met.  Lets further expand on our switch example by adding a comparison filter to remove button releases from our subscriber.
+Filters act like gates, controlling the flow of data in your route by only allowing data through when certain conditions are met.  Let's further expand on our switch example by adding a comparison filter to remove button releases from our subscriber.
 
 ```java
 import com.mbientlab.metawear.processor.Comparison;
