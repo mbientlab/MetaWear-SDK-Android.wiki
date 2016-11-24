@@ -28,15 +28,13 @@ Changes from api v2.0 to v3.0 here
 ## Data Stream ##
 Using lambda expressions, streaming data is easily expressed in a compact statement:
 ```java
-AccelerationDataProducer accel = board.getModule(Accelerometer.class).accelerationSampling();
+AccelerationDataProducer accel = board.getModule(Accelerometer.class).acceleration();
 ArrayList<CartesianFloat> received = new ArrayList<>();
 
-accel.addRoute(source -> 
-    source.stream((msg, env) -> {
-        received.add(msg.data(CartesianFloat.class));
-        Log.i("test", msg.data(CartesianFloat.class).toString());
-    })
-);
+accel.addRoute(source -> source.stream((msg, env) -> {
+    received.add(msg.data(CartesianFloat.class));
+    Log.i("test", msg.data(CartesianFloat.class).toString());
+}));
 ```
 
 If you are using anonymous classes, the code is written instead as follows:
