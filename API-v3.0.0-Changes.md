@@ -24,8 +24,11 @@ Changes from api v2.0 to v3.0 here
 * `name` component assigns a user defined name to a data processor  
 * Feedback & feedforward loops expressed by setting the desired value to the string representing the desired data output, either from another data processor or sensor  
 
+## Macro
+* Use ``startRecord`` and ``endRecord`` to mark where to start and stop recording a macro instead of wrapping the code in an anonymous function  
+
 # Examples
-## Data Stream ##
+## Data Stream
 Using lambda expressions, streaming data is easily expressed in a compact statement:
 ```java
 AccelerationDataProducer accel = board.getModule(Accelerometer.class).acceleration();
@@ -82,31 +85,30 @@ accel.addRoute(new RouteBuilder() {
 });
 ```
 
-
-## LED Controller ##
+## LED Controller
 Consider the LED controller example code from the [Android documentation](https://mbientlab.com/androiddocs/latest/routing_sensor_data.html#monitor) which uses the counter, math, and comparison processors, and signal monitors.  With API v3.0, the same code now looks as follows:
 ```java
 final Led led= mwBoard.getModule(Led.class);
 mwBoard.getModule(Switch.class).addRoute(new RouteBuilder() {
     @Override
     public void configure(RouteElement source) {
-        source.count().map(Function1.MODULUS, 2)
+        source.count().map(Function2.MODULUS, 2)
                 .multicast()
                      .to().filter(Comparison.EQ, 1).react(new RouteElement.Action() {
                         @Override
-                        public void execute(Data data) {
+                        public void execute(DataToken token) {
                             led.editPattern(Led.Color.BLUE)
-                                    .setHighIntensity((byte) 16).setLowIntensity((byte) 16)
-                                    .setPulseDuration((short) 1000)
-                                    .setHighTime((short) 500)
-                                    .setRepeatCount(Led.PATTERN_REPEAT_INDEFINITELY)
+                                    .highIntensity((byte) 16).lowIntensity((byte) 16)
+                                    .pulseDuration((short) 1000)
+                                    .highTime((short) 500)
+                                    .repeatCount(Led.PATTERN_REPEAT_INDEFINITELY)
                                     .commit();
                             led.play();
                         }
                     })
                     .to().filter(Comparison.EQ, 0).react(new RouteElement.Action() {
                         @Override
-                        public void execute(Data data) {
+                        public void execute(DataToken token) {
                             led.stop(true);
                         }
                     })
@@ -118,17 +120,84 @@ mwBoard.getModule(Switch.class).addRoute(new RouteBuilder() {
 If you use the Jack compiler, you can compact the code by replacing all of the anonymous functions with lambda expressions:
 ```java
 final Led led= board.getModule(Led.class);
-board.getModule(Switch.class).addRoute(source -> source.count().map(Function1.MODULUS, 2)
+board.getModule(Switch.class).addRoute(source -> source.count().map(Function2.MODULUS, 2)
         .multicast()
-            .to().filter(Comparison.EQ, 1).react(data -> {
+            .to().filter(Comparison.EQ, 1).react(token -> {
                 led.editPattern(Led.Color.BLUE)
-                    .setHighIntensity((byte) 16).setLowIntensity((byte) 16)
-                    .setPulseDuration((short) 1000)
-                    .setHighTime((short) 500)
-                    .setRepeatCount(Led.PATTERN_REPEAT_INDEFINITELY)
+                    .highIntensity((byte) 16).lowIntensity((byte) 16)
+                    .pulseDuration((short) 1000)
+                    .highTime((short) 500)
+                    .repeatCount(Led.PATTERN_REPEAT_INDEFINITELY)
                     .commit();
                 led.play();
             })
-            .to().filter(Comparison.EQ, 0).react(data -> led.stop(true))
+            .to().filter(Comparison.EQ, 0).react(token -> led.stop(true))
         .end());
+```
+
+## Macro
+To program the above led controller code with the macro, add calls to ``startRecord`` and ``endRecord`` to the code.  
+```java
+final Led led= mwBoard.getModule(Led.class);
+final Macro macro= mwBoard.getModule(Macro.class);
+
+macro.startRecord();
+mwBoard.getModule(Switch.class).addRoute(new RouteBuilder() {
+    @Override
+    public void configure(RouteElement source) {
+        source.count().map(Function1.MODULUS, 2)
+                .multicast()
+                     .to().filter(Comparison.EQ, 1).react(new RouteElement.Action() {
+                        @Override
+                        public void execute(DataToken token) {
+                            led.editPattern(Led.Color.BLUE)
+                                    .highIntensity((byte) 16).lowIntensity((byte) 16)
+                                    .pulseDuration((short) 1000)
+                                    .highTime((short) 500)
+                                    .repeatCount(Led.PATTERN_REPEAT_INDEFINITELY)
+                                    .commit();
+                            led.play();
+                        }
+                    })
+                    .to().filter(Comparison.EQ, 0).react(new RouteElement.Action() {
+                        @Override
+                        public void execute(DataToken token) {
+                            led.stop(true);
+                        }
+                    })
+                .end();
+    }
+}).continueWithTask(new Continuation<Route, Task<Byte>>() {
+    @Override
+    public Task<Byte> then(Task<Route> task) throws Exception {
+        return macro.endRecord();
+    }
+}).continueWith(new Continuation<Byte, Void>() {
+    @Override
+    public Void then(Task<Byte> task) throws Exception {
+        Log.i("test", "Macro id " + task.getResult());
+    }        
+});
+```
+
+With lambda support enabled:  
+```java
+final Led led= board.getModule(Led.class);
+final Macro macro = board.getModule(Macro.class);
+
+macro.startRecord();
+board.getModule(Switch.class).addRoute(source ->
+    source.accumulate().map(Function2.MODULUS, 2).multicast()
+        .to().filter(Comparison.EQ, 1).react(token -> {
+            led.editPattern(Led.Color.GREEN)
+                    .highIntensity((byte) 16).lowIntensity((byte) 16)
+                    .pulseDuration((short) 1000)
+                    .highTime((short) 500)
+                    .repeatCount(Led.PATTERN_REPEAT_INDEFINITELY)
+                    .commit();
+            led.play();
+        })
+        .to().filter(Comparison.EQ, 0).react(token -> led.stop(true))
+).continueWithTask(ignored -> macro.endRecord())
+.continueWith(task -> Log.i("test", "Macro id " + task.getResult()));
 ```
